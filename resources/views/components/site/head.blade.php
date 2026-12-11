@@ -48,6 +48,15 @@
     <style>
         {!! $site->themeCss() !!}
     </style>
+    @if ($site->pageTransitions())
+        <style>
+            @media (prefers-reduced-motion: no-preference) {
+                @view-transition {
+                    navigation: auto;
+                }
+            }
+        </style>
+    @endif
     @if ($site->darkThemeColors() !== [])
         <script>
             (() => {

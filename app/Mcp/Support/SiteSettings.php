@@ -64,6 +64,7 @@ final readonly class SiteSettings
             'heading_font_custom' => is_string($meta['heading_font_custom'] ?? null) ? $meta['heading_font_custom'] : '',
             'body_font_custom' => is_string($meta['body_font_custom'] ?? null) ? $meta['body_font_custom'] : '',
             'block_space_top' => (bool) ($meta['block_space_top'] ?? config()->boolean('theme.default_block_space_top')),
+            'page_transitions' => (bool) ($meta['page_transitions'] ?? false),
             'container_width' => is_numeric($meta['container_width'] ?? null) ? (int) $meta['container_width'] : null,
             'gutter' => is_numeric($meta['gutter'] ?? null) ? (int) $meta['gutter'] : null,
             'header_height' => is_numeric($meta['header_height'] ?? null) ? (int) $meta['header_height'] : null,

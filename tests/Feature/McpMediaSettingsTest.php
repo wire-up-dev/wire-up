@@ -276,13 +276,15 @@ it('updates design tokens and reports the new design', function (): void {
         'theme' => array_keys(config()->array('theme.presets'))[0],
         'radius' => array_keys(config()->array('theme.radii'))[0],
         'header_sticky' => true,
+        'page_transitions' => true,
         'custom_css' => '.hero { border: 0; }',
     ]);
 
-    $response->assertOk()->assertSee('Design tokens apply site-wide immediately.');
+    $response->assertOk()->assertSee('Design tokens apply site-wide immediately.')->assertSee('"page_transitions":true');
 
     expect(Settings::get('radius'))->toBe(array_keys(config()->array('theme.radii'))[0])
-        ->and(Settings::get('header_sticky'))->toBeTrue();
+        ->and(Settings::get('header_sticky'))->toBeTrue()
+        ->and(Settings::get('page_transitions'))->toBeTrue();
 });
 
 it('sets, reports and clears the footer credit', function (): void {

@@ -172,6 +172,21 @@ it('reflects the selected layout variants and sticky header', function (): void 
         ->assertSee('sticky top-0', false);
 });
 
+it('fades between pages only when page transitions are on', function (): void {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('@view-transition', false)
+        ->assertDontSee('data-page-transitions', false);
+
+    setSiteMetadata(['page_transitions' => true]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('@view-transition', false)
+        ->assertSee('prefers-reduced-motion: no-preference', false)
+        ->assertSee('wire:transition.navigate="root"', false);
+});
+
 it('links the footer credit next to the Wire Up credit in every footer layout', function (string $layout): void {
     setSiteMetadata([
         'footer_layout' => $layout,

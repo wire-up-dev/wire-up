@@ -294,6 +294,20 @@ it('persists header transparent, sticky, and footer transparent', function (): v
         ->and(Settings::get('footer_transparent'))->toBeTrue();
 });
 
+it('saves page transitions, which are off until turned on', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-design')
+        ->assertSet('page_transitions', false)
+        ->set('page_transitions', true)
+        ->call('update')
+        ->assertHasNoErrors();
+
+    expect(Settings::get('page_transitions'))->toBeTrue();
+
+    Livewire::test('pages::admin.settings-design')->assertSet('page_transitions', true);
+});
+
 it('hydrates and saves the footer credit', function (): void {
     Settings::set(['footer_credit' => 'Website by Jane Doe', 'footer_credit_url' => 'https://jane.example']);
 

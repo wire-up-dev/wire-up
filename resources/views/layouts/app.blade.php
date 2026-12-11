@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="[scrollbar-gutter:stable] scroll-smooth">
+<html
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    class="[scrollbar-gutter:stable] scroll-smooth"
+    @if (\App\Services\SettingsService::current()->pageTransitions())
+        data-page-transitions
+        wire:transition.navigate="root"
+    @endif
+>
     @php
         $siteLayout = array_merge([
             'hideHeader' => false,

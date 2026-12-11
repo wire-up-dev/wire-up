@@ -57,6 +57,8 @@ return new class extends Component
 
     public bool $block_space_top = true;
 
+    public bool $page_transitions = false;
+
     public string $header_layout;
 
     public bool $header_transparent = false;
@@ -140,6 +142,7 @@ return new class extends Component
         $this->gutter = is_numeric($meta['gutter'] ?? null) ? (int) $meta['gutter'] : null;
         $this->block_spacing = is_string($meta['block_spacing'] ?? null) ? $meta['block_spacing'] : config()->string('theme.default_block_spacing');
         $this->block_space_top = (bool) ($meta['block_space_top'] ?? config()->boolean('theme.default_block_space_top'));
+        $this->page_transitions = (bool) ($meta['page_transitions'] ?? false);
         $this->header_layout = is_string($meta['header_layout'] ?? null) ? $meta['header_layout'] : config()->string('theme.default_header_layout');
         $this->header_transparent = (bool) ($meta['header_transparent'] ?? false);
         $this->header_sticky = (bool) ($meta['header_sticky'] ?? false);
@@ -187,6 +190,7 @@ return new class extends Component
             'gutter' => ['nullable', 'integer', 'min:'.config()->integer('theme.gutter_min'), 'max:'.config()->integer('theme.gutter_max')],
             'block_spacing' => ['required', 'string', Rule::in(array_keys(config()->array('theme.block_spacings')))],
             'block_space_top' => ['boolean'],
+            'page_transitions' => ['boolean'],
             'header_layout' => ['required', 'string', Rule::in(array_keys(config()->array('theme.header_layouts')))],
             'header_transparent' => ['boolean'],
             'header_sticky' => ['boolean'],
@@ -232,7 +236,7 @@ return new class extends Component
             'footer_credit_url.max' => __('Use a web address under 255 characters.'),
         ]);
 
-        $metadata = Arr::only($validated, ['theme', 'theme_dark', 'heading_font', 'body_font', 'heading_font_custom', 'body_font_custom', 'heading_size', 'body_size', 'radius', 'border_width', 'button_radius', 'body_leading', 'list_indent', 'container', 'container_width', 'gutter', 'block_spacing', 'block_space_top', 'header_layout', 'header_height', 'header_logo_height', 'header_transparent', 'header_sticky', 'header_theme_toggle', 'header_logo_size', 'header_nav_size', 'header_nav_hover', 'footer_layout', 'footer_transparent', 'auth_layout', 'auth_image_side']);
+        $metadata = Arr::only($validated, ['theme', 'theme_dark', 'heading_font', 'body_font', 'heading_font_custom', 'body_font_custom', 'heading_size', 'body_size', 'radius', 'border_width', 'button_radius', 'body_leading', 'list_indent', 'container', 'container_width', 'gutter', 'block_spacing', 'block_space_top', 'page_transitions', 'header_layout', 'header_height', 'header_logo_height', 'header_transparent', 'header_sticky', 'header_theme_toggle', 'header_logo_size', 'header_nav_size', 'header_nav_hover', 'footer_layout', 'footer_transparent', 'auth_layout', 'auth_image_side']);
         $metadata['heading_font_custom'] = mb_trim((string) ($validated['heading_font_custom'] ?? ''));
         $metadata['body_font_custom'] = mb_trim((string) ($validated['body_font_custom'] ?? ''));
         $metadata['custom_css'] = mb_trim((string) ($validated['custom_css'] ?? ''));
@@ -996,6 +1000,13 @@ return new class extends Component
                 wire:model="block_space_top"
                 label="{{ __('Space above the first block') }}"
                 description="{{ __('Skipped when the page opens with a full-width hero.') }}"
+                align="left"
+            />
+
+            <flux:switch
+                wire:model="page_transitions"
+                label="{{ __('Page transitions') }}"
+                description="{{ __('Fade between pages as visitors browse.') }}"
                 align="left"
             />
 

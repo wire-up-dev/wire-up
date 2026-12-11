@@ -591,6 +591,11 @@ final class SettingsService
         return (bool) config('site.block_space_top', config()->boolean('theme.default_block_space_top'));
     }
 
+    public function pageTransitions(): bool
+    {
+        return (bool) config('site.page_transitions', false);
+    }
+
     public function blockSpacing(): string
     {
         $value = (string) config('site.block_spacing', '');

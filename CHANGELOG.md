@@ -6,6 +6,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 
 - The media library opened from the sidebar, or anywhere that accepts every media type, now takes videos up to 300 MB instead of capping every upload at 10 MB, and says "Images up to 10 MB, videos up to 300 MB". Images in a library that accepts both photos and videos are now held to the 10 MB image limit.
 - When a site has to build its frontend on the server, because it was installed from a branch rather than a release, the installer and updater now use Bun (`bun install`, `bun run build`) instead of npm. Releases still ship prebuilt assets, so most sites need neither.
+- Page transitions: a new switch on the Design settings fades between pages as visitors browse, while the header stays still. It's off by default, visitors who prefer reduced motion never see it, and the update-design MCP tool can turn it on.
 
 ## v0.9.6 — 2026-11-27
 
