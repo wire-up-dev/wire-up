@@ -11,6 +11,11 @@ use Illuminate\Support\Str;
 beforeEach(function (): void {
     Process::preventStrayProcesses(false);
 
+    foreach (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'] as $variable) {
+        putenv($variable);
+        unset($_ENV[$variable], $_SERVER[$variable]);
+    }
+
     $this->directory = storage_path('framework/testing/release-signature-'.Str::random(8));
     File::ensureDirectoryExists($this->directory);
 
