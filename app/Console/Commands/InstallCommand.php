@@ -40,7 +40,7 @@ final class InstallCommand extends Command
 
         $frontend = $release !== null
             ? ['Download frontend assets' => fn (): string => $assets->download($release), 'Install frontend assets' => $assets->install(...)]
-            : ['Install frontend dependencies' => ['npm', 'ci'], 'Build frontend assets' => ['npm', 'run', 'build']];
+            : ['Install frontend dependencies' => ['bun', 'install', '--frozen-lockfile'], 'Build frontend assets' => ['bun', 'run', 'build']];
 
         $steps = [
             'Run database migrations' => [PHP_BINARY, 'artisan', 'migrate', '--force'],

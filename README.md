@@ -49,7 +49,7 @@ itself a Wire Up site, built through the admin and the MCP server rather than by
 ## Requirements
 
 - PHP 8.5+
-- Node.js 22+ (see `.nvmrc`)
+- [Bun](https://bun.sh) 1.3+ and Node.js 22+ (see `.nvmrc`; the browser tests run Playwright on Node)
 - Composer 2.0+
 - MySQL/PostgreSQL/SQLite
 - PHP `gd` extension (image resizing/cropping)
@@ -81,7 +81,7 @@ itself a Wire Up site, built through the admin and the MCP server rather than by
     }
     ```
 
-3. **Install PHP & Node.js dependencies and Environment setup**
+3. **Install PHP & frontend dependencies and Environment setup**
 
     ```bash
     composer setup
@@ -109,7 +109,7 @@ The project uses Laravel Pint + Prettier for formatting:
 ```bash
 # Fix code style issues
 vendor/bin/pint
-npm run lint
+bun run lint
 
 # Check for style issues without fixing
 composer test:lint
@@ -119,7 +119,7 @@ composer test:lint
 
 ### Server installation
 
-Requirements on the server: PHP 8.5, Composer, git. No database server is needed — Wire Up uses SQLite by default (MySQL and PostgreSQL are supported alternatives). Node.js 22+ is only needed when the frontend has to be built on the server: an install from a branch instead of a release, a release older than v0.8.0, or a fork that does not publish its own frontend assets.
+Requirements on the server: PHP 8.5, Composer, git. No database server is needed — Wire Up uses SQLite by default (MySQL and PostgreSQL are supported alternatives). Bun is only needed when the frontend has to be built on the server: an install from a branch instead of a release, or a fork that does not publish its own frontend assets. Releases older than v0.8.0 are built with Node.js and npm instead.
 
 1. Add a **deploy key** (read-only SSH key) to the GitHub repository and clone it:
 
@@ -151,7 +151,7 @@ Requirements on the server: PHP 8.5, Composer, git. No database server is needed
     php artisan wireup:install
     ```
 
-    The installer generates the app key if missing, asks for the default site language, creates the SQLite database when needed, migrates, links storage, downloads the release's prebuilt frontend assets (or builds them with Node.js when the checkout is not a release), caches the app, and creates the first admin user.
+    The installer generates the app key if missing, asks for the default site language, creates the SQLite database when needed, migrates, links storage, downloads the release's prebuilt frontend assets (or builds them with Bun when the checkout is not a release), caches the app, and creates the first admin user.
 
 5. Add the scheduler cron entry and a supervised queue worker:
 
@@ -177,7 +177,7 @@ Releases are git tags (`v0.x.y`) with matching sections in `CHANGELOG.md`. The s
 - **From the CLI:** `php artisan wireup:update` (options: `--tag=vX.Y.Z`, `--force`).
 - **Automatic:** enable *Automatic updates* on Settings → Updates; the daily check then installs new releases unattended.
 
-Only one update runs at a time, also across sites: when several Wire Up sites share a server, each update takes a lock in the system temp folder (`WIREUP_SERVER_UPDATE_LOCK` moves it), and a site whose turn hasn't come waits and tries again every minute, so a small server never runs several updates at once. An update won't start with less than 500 MB of free disk space. An update first fetches the release tag and checks that it is signed by a key in `config/allowed_signers`, as listed in the installed version. An unsigned tag, or one signed by any other key, is refused before anything changes. This needs `ssh-keygen` on the server, which comes with OpenSSH. Then it downloads the release's prebuilt frontend assets (`build.tar.gz` on the GitHub Release), checks them against their published checksum, which must carry the same signature, and keeps a copy of the current ones. Then it puts the public site into maintenance mode (the admin stays reachable) and runs: **database backup** (`php artisan wireup:backup` → `storage/app/backups/db-backup-<date>-before-<tag>`, last 5 kept; MySQL needs `mysqldump` and `mysql` on the server, PostgreSQL needs `pg_dump` and `psql`), check out the tag, `composer install --no-dev`, `migrate --force`, swap in the new frontend assets, cache rebuild, `queue:restart`. A release without prebuilt assets is built on the server with `npm ci` + `npm run build` instead, and the update checks for Node.js before the site goes down. A new release is offered once its assets are published, a few minutes after the tag is pushed. If the download or the Node.js check fails, the site stays live.
+Only one update runs at a time, also across sites: when several Wire Up sites share a server, each update takes a lock in the system temp folder (`WIREUP_SERVER_UPDATE_LOCK` moves it), and a site whose turn hasn't come waits and tries again every minute, so a small server never runs several updates at once. An update won't start with less than 500 MB of free disk space. An update first fetches the release tag and checks that it is signed by a key in `config/allowed_signers`, as listed in the installed version. An unsigned tag, or one signed by any other key, is refused before anything changes. This needs `ssh-keygen` on the server, which comes with OpenSSH. Then it downloads the release's prebuilt frontend assets (`build.tar.gz` on the GitHub Release), checks them against their published checksum, which must carry the same signature, and keeps a copy of the current ones. Then it puts the public site into maintenance mode (the admin stays reachable) and runs: **database backup** (`php artisan wireup:backup` → `storage/app/backups/db-backup-<date>-before-<tag>`, last 5 kept; MySQL needs `mysqldump` and `mysql` on the server, PostgreSQL needs `pg_dump` and `psql`), check out the tag, `composer install --no-dev`, `migrate --force`, swap in the new frontend assets, cache rebuild, `queue:restart`. A release without prebuilt assets is built on the server with `bun install` + `bun run build` instead, and the update checks for Bun before the site goes down. A new release is offered once its assets are published, a few minutes after the tag is pushed. If the download or the Bun check fails, the site stays live.
 
 **If a later step fails, the update rolls back on its own:** it checks out the commit it started from, reinstalls that version's PHP dependencies, restores the pre-update database backup when the migrations had started, puts the previous frontend assets back, rebuilds the caches, restarts the queue workers and brings the site back up. Settings → Updates and the email say which step failed. Anything changed in the admin while the update ran is lost when the database is restored. **If the rollback fails too, the site stays in maintenance mode** — review the error on Settings → Updates (or the console), fix it, then run `php artisan up`. To roll back by hand:
 

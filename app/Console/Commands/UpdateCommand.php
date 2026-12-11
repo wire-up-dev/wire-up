@@ -110,7 +110,7 @@ final class UpdateCommand extends Command
             "Verify the {$tag} signature" => fn () => $signature->verifyTag($tag),
             ...($prebuilt
                 ? ['Download frontend assets' => fn (): string => $assets->download($tag)]
-                : ['Check Node.js' => ['npm', '--version']]),
+                : ['Check Bun' => ['bun', '--version']]),
             'Save the current frontend assets' => $assets->snapshotBuild(...),
         ];
 
@@ -133,7 +133,7 @@ final class UpdateCommand extends Command
             'Run database migrations' => [PHP_BINARY, 'artisan', 'migrate', '--force'],
             ...($prebuilt
                 ? ['Install frontend assets' => $assets->install(...)]
-                : ['Install frontend dependencies' => ['npm', 'ci'], 'Build frontend assets' => ['npm', 'run', 'build']]),
+                : ['Install frontend dependencies' => ['bun', 'install', '--frozen-lockfile'], 'Build frontend assets' => ['bun', 'run', 'build']]),
             'Cache configuration' => [PHP_BINARY, 'artisan', 'optimize', '--except=routes'],
             'Restart queue workers' => [PHP_BINARY, 'artisan', 'queue:restart'],
             'Record the new version' => fn () => $updates->writeCurrentVersion($tag),

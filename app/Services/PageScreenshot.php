@@ -27,7 +27,7 @@ final readonly class PageScreenshot
         $file = $directory.'/'.Str::uuid()->toString().'.png';
 
         $command = [
-            'npx', 'playwright', 'screenshot',
+            base_path('node_modules/.bin/playwright'), 'screenshot',
             '--browser=chromium',
             '--viewport-size='.$this->viewportSize($viewport),
             '--wait-for-timeout=1500',
@@ -66,11 +66,11 @@ final readonly class PageScreenshot
     private function failure(string $output): RuntimeException
     {
         if (str_contains($output, 'Executable doesn\'t exist') || str_contains($output, 'playwright install')) {
-            return new RuntimeException('The headless browser is not installed on this server. Run "npx playwright install chromium" once, then try again.', self::BROWSER_MISSING);
+            return new RuntimeException('The headless browser is not installed on this server. Run "bunx playwright install chromium" once, then try again.', self::BROWSER_MISSING);
         }
 
         if (str_contains($output, 'not found') || str_contains($output, 'ENOENT')) {
-            return new RuntimeException('Playwright is not available on this server. Run "npm ci" and "npx playwright install chromium", then try again.', self::BROWSER_MISSING);
+            return new RuntimeException('Playwright is not available on this server. Run "bun install" and "bunx playwright install chromium", then try again.', self::BROWSER_MISSING);
         }
 
         return new RuntimeException('The screenshot failed: '.Str::limit($output, 300));

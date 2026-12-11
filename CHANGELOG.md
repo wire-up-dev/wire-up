@@ -5,6 +5,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 ## Unreleased
 
 - The media library opened from the sidebar, or anywhere that accepts every media type, now takes videos up to 300 MB instead of capping every upload at 10 MB, and says "Images up to 10 MB, videos up to 300 MB". Images in a library that accepts both photos and videos are now held to the 10 MB image limit.
+- When a site has to build its frontend on the server, because it was installed from a branch rather than a release, the installer and updater now use Bun (`bun install`, `bun run build`) instead of npm. Releases still ship prebuilt assets, so most sites need neither.
 
 ## v0.9.6 — 2026-11-27
 

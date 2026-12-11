@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
       - name: Add Flux license
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
@@ -44,14 +47,14 @@ jobs:
         run: php artisan key:generate
 
       - name: Install Node Dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build Assets
-        run: npm run build
+        run: bun run build
 
       - name: Get Playwright version
         id: playwright-version
-        run: echo "version=$(npm list @playwright/test --depth=0 --json | jq -r '.dependencies["@playwright/test"].version')" >> $GITHUB_OUTPUT
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> $GITHUB_OUTPUT
 
       - name: Cache Playwright Browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -63,12 +66,12 @@ jobs:
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Install Playwright System Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         timeout-minutes: 5
-        run: npx playwright install-deps chromium
+        run: bunx playwright install-deps chromium
 
       - name: Tests
         run: composer test:unit
@@ -99,6 +102,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
       - name: Add Flux license
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
@@ -112,7 +118,7 @@ jobs:
         run: php artisan key:generate
 
       - name: Install Node Dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Rector Cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -196,6 +202,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
       - name: Add Flux license
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
@@ -209,10 +218,10 @@ jobs:
         run: php artisan key:generate
 
       - name: Install Node Dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build Assets
-        run: npm run build
+        run: bun run build
 
       - name: Tests on ${{ matrix.driver }}
         run: php -d memory_limit=-1 vendor/bin/pest --parallel --exclude-testsuite=Browser --exclude-group=sqlite-only

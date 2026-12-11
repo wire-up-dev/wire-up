@@ -70,9 +70,9 @@ it('updates to the latest release', function (): void {
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'wireup:backup', '--name='.preUpdateBackup('v1.0.0')]);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'migrate', '--force']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', '--version']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'ci']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'run', 'build']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', '--version']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', 'install', '--frozen-lockfile']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', 'run', 'build']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'optimize', '--except=routes']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'queue:restart']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'wireup:update:complete', 'v1.0.0']);
@@ -257,7 +257,7 @@ it('rolls back to the previous version when a migration fails', function (): voi
         ['git', 'fetch', '--tags', '--force', 'origin'],
         resolve(ReleaseSignature::class)->verifyTagCommand('v1.0.0'),
         ['git', 'cat-file', 'tag', 'v1.0.0'],
-        ['npm', '--version'],
+        ['bun', '--version'],
         [PHP_BINARY, 'artisan', 'down'],
         [PHP_BINARY, 'artisan', 'wireup:backup', '--name='.preUpdateBackup('v1.0.0')],
         ['git', '-c', 'advice.detachedHead=false', 'checkout', '--force', 'v1.0.0'],
@@ -379,7 +379,7 @@ it('installs the prebuilt frontend assets instead of building them on the server
         ->expectsOutputToContain('Wire Up is now on v1.0.0.')
         ->assertExitCode(0);
 
-    Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'npm');
+    Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'bun');
 
     expect(File::get(config('wireup.build_path').'/manifest.json'))->toBe('{"release":"v1.0.0"}');
 });
@@ -450,16 +450,16 @@ it('refuses a trusted tag that was signed for another release', function (): voi
     expect(resolve(UpdateService::class)->state())->toMatchArray(['status' => 'failed', 'step' => 'Verify the v1.0.0 signature', 'site_down' => false]);
 });
 
-it('stops before maintenance mode when the release has to be built and Node.js is missing', function (): void {
+it('stops before maintenance mode when the release has to be built and Bun is missing', function (): void {
     Process::fake([
-        '*--version*' => Process::result(errorOutput: 'npm: not found', exitCode: 127),
+        '*--version*' => Process::result(errorOutput: 'bun: not found', exitCode: 127),
         '*' => Process::result(),
     ]);
 
     resolve(UpdateService::class)->writeCurrentVersion('v0.9.0');
 
     $this->artisan(UpdateCommand::class, ['--tag' => 'v1.0.0'])
-        ->expectsOutputToContain('npm: not found')
+        ->expectsOutputToContain('bun: not found')
         ->doesntExpectOutputToContain('maintenance mode')
         ->assertExitCode(1);
 
@@ -467,11 +467,11 @@ it('stops before maintenance mode when the release has to be built and Node.js i
 
     $state = resolve(UpdateService::class)->state();
 
-    expect($state['step'])->toBe('Check Node.js')
+    expect($state['step'])->toBe('Check Bun')
         ->and($state['site_down'])->toBeFalse();
 });
 
-it('finds composer and git in the usual places when started by cron', function (): void {
+it('finds composer, git and bun in the usual places when started by cron', function (): void {
     Process::fake(['*' => Process::result()]);
 
     resolve(UpdateService::class)->writeCurrentVersion('v0.9.0');
@@ -479,7 +479,8 @@ it('finds composer and git in the usual places when started by cron', function (
     $this->artisan(UpdateCommand::class, ['--tag' => 'v1.0.0'])->assertExitCode(0);
 
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist']
-        && in_array('/usr/local/bin', explode(':', (string) ($process->environment['PATH'] ?? '')), true));
+        && in_array('/usr/local/bin', explode(':', (string) ($process->environment['PATH'] ?? '')), true)
+        && in_array(getenv('HOME').'/.bun/bin', explode(':', (string) ($process->environment['PATH'] ?? '')), true));
 });
 
 it('waits for its turn while another site on the same server is updating', function (): void {

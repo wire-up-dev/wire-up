@@ -139,15 +139,15 @@ it('explains how to install the browser when it is missing', function (): void {
 
     WireUpServer::tool(RenderPageTool::class, ['path' => '/'])
         ->assertHasErrors()
-        ->assertSee('npx playwright install chromium');
+        ->assertSee('bunx playwright install chromium');
 });
 
 it('explains how to install playwright itself when it is missing', function (): void {
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'sh: npx: command not found', exitCode: 127)]);
+    Process::fake(['*' => Process::result(output: '', errorOutput: 'sh: 1: exec: /var/www/node_modules/.bin/playwright: not found', exitCode: 127)]);
 
     WireUpServer::tool(RenderPageTool::class, ['path' => '/'])
         ->assertHasErrors()
-        ->assertSee('npm ci');
+        ->assertSee('bun install');
 });
 
 it('surfaces any other browser failure with its output', function (): void {

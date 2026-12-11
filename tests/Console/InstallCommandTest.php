@@ -41,8 +41,8 @@ it('runs every install step in order', function (): void {
 
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'migrate', '--force']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'storage:link', '--force']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'ci']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'run', 'build']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', 'install', '--frozen-lockfile']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', 'run', 'build']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'artisan', 'optimize', '--except=routes']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['git', 'describe', '--tags', '--abbrev=0']);
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['git', 'ls-remote', '--tags', 'origin']);
@@ -73,7 +73,7 @@ it('installs the prebuilt frontend assets when the checkout is a release', funct
         ->assertExitCode(0);
 
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['git', 'describe', '--tags', '--exact-match', 'HEAD']);
-    Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'npm');
+    Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'bun');
 
     expect(File::exists(config('wireup.build_path').'/manifest.json'))->toBeTrue();
 });
@@ -116,7 +116,7 @@ it('aborts when a step fails', function (): void {
         ->expectsOutputToContain('migration boom')
         ->assertExitCode(1);
 
-    Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command === ['npm', 'ci']);
+    Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command === ['bun', 'install', '--frozen-lockfile']);
 });
 
 it('aborts when the environment is not production and the user declines', function (): void {
@@ -242,5 +242,5 @@ it('builds the frontend assets itself when GitHub cannot be reached during an in
         ->expectsOutputToContain('Wire Up is installed.')
         ->assertExitCode(0);
 
-    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'run', 'build']);
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['bun', 'run', 'build']);
 });

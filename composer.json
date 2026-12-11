@@ -69,14 +69,14 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
-            "npm install",
-            "npm run build",
+            "bun install",
+            "bun run build",
             "@php artisan wireup:install"
         ],
         "refacto": "rector",
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
+            "bunx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"bun run dev\" --names=server,queue,logs,vite --kill-others"
         ],
         "pre-autoload-dump": [
             "@php -r \"is_dir('database') || mkdir('database', 0755, true); file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
@@ -102,20 +102,20 @@
         ],
         "update:requirements": [
             "composer bump",
-            "npx npm-check-updates -u"
+            "bun update --latest"
         ],
         "release:sign": "bash -c 'set -euo pipefail; tag=\"${1:?Usage: composer release:sign vX.Y.Z}\"; key=\"${WIREUP_SIGNING_KEY:-$HOME/.ssh/wireup-release-signing.pub}\"; git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=config/allowed_signers verify-tag \"$tag\"; [ \"$(git cat-file tag \"$tag\" | sed -n \"s/^tag //p\" | head -n 1)\" = \"$tag\" ] || { echo \"The signed tag object is not named $tag.\" >&2; exit 1; }; [ \"$(gh release view \"$tag\" --json isDraft --jq .isDraft)\" = \"true\" ] || { echo \"The $tag release is already published. Published releases are immutable, so the signature can no longer be added.\" >&2; exit 1; }; dir=$(mktemp -d); trap \"rm -rf $dir\" EXIT; gh api \"repos/{owner}/{repo}/releases/$(gh release view \"$tag\" --json databaseId --jq .databaseId)/assets\" --jq \".[] | [.name, .uploader.login] | @tsv\" > \"$dir/assets\"; for file in build.tar.gz build.tar.gz.sha256; do [ \"$(awk -F \"\\t\" -v file=\"$file\" \"\\$1 == file { print \\$2 }\" \"$dir/assets\")\" = \"github-actions[bot]\" ] || { echo \"$file on the $tag release was not uploaded by the release workflow.\" >&2; exit 1; }; done; gh release download \"$tag\" --pattern build.tar.gz --pattern build.tar.gz.sha256 --dir \"$dir\"; checksum=\"$(cut -c1-64 \"$dir/build.tar.gz.sha256\")\"; [ \"$(shasum -a 256 \"$dir/build.tar.gz\" | cut -c1-64)\" = \"$checksum\" ] || { echo \"build.tar.gz does not match build.tar.gz.sha256 on the $tag release.\" >&2; exit 1; }; echo \"Signing $tag with build.tar.gz $checksum\"; printf \"%s\\n%s\\n\" \"$tag\" \"$checksum\" > \"$dir/build.tar.gz.sha256.message\"; ssh-keygen -q -Y sign -f \"$key\" -n wireup-release \"$dir/build.tar.gz.sha256.message\"; mv \"$dir/build.tar.gz.sha256.message.sig\" \"$dir/build.tar.gz.sha256.sig\"; ssh-keygen -Y verify -f config/allowed_signers -I release@wire-up.dev -n wireup-release -s \"$dir/build.tar.gz.sha256.sig\" < \"$dir/build.tar.gz.sha256.message\"; gh release upload \"$tag\" \"$dir/build.tar.gz.sha256.sig\" --clobber; gh release edit \"$tag\" --draft=false --latest; echo \"Published $tag.\"' --",
         "lint": [
             "rector",
             "pint --parallel --blade",
-            "npm run lint"
+            "bun run lint"
         ],
         "test:type-coverage": "@php -d memory_limit=-1 vendor/bin/pest --type-coverage --min=100",
         "test:lint": [
             "@php -r \"@unlink('storage/framework/cache/pint-lint.cache');\"",
             "pint --parallel --test --blade --cache-file=storage/framework/cache/pint-lint.cache",
             "rector --dry-run",
-            "npm run test:lint"
+            "bun run test:lint"
         ],
         "test:unit": "@php -d memory_limit=-1 vendor/bin/pest --tia --parallel --coverage --exactly=100.0",
         "test:unit:fresh": [

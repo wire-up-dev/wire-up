@@ -13,7 +13,7 @@ trait RunsSteps
     /**
      * @var list<string>
      */
-    private const array SLOW_TOOLS = ['composer', 'npm'];
+    private const array SLOW_TOOLS = ['composer', 'bun'];
 
     /**
      * @param  list<string>|Closure(): mixed  $step
@@ -57,6 +57,7 @@ trait RunsSteps
         return implode(':', array_unique(array_filter([
             ...explode(':', (string) getenv('PATH')),
             dirname(PHP_BINARY),
+            getenv('HOME') === false ? null : getenv('HOME').'/.bun/bin',
             '/usr/local/sbin',
             '/usr/local/bin',
             '/usr/sbin',
