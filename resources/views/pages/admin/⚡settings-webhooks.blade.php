@@ -250,7 +250,11 @@ return new class extends Component
         </div>
 
         @if ($this->webhooks->isEmpty())
-            <flux:text variant="subtle">{{ __('No webhooks yet.') }}</flux:text>
+            <x-admin.empty-state
+                icon="bolt"
+                :heading="__('No webhooks yet')"
+                :text="__('Send site events to other services as they happen.')"
+            />
         @else
             <flux:table class="md:table-fixed">
                 <flux:table.columns>

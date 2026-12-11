@@ -1041,7 +1041,7 @@ it('narrows the gallery to files nothing uses and deletes them all at once', fun
         ->call('deleteCurrentItem')
         ->assertCount('selected', 0)
         ->assertCount('medias', 0)
-        ->assertSee('Every file is in use.');
+        ->assertSee('Every file is in use');
 
     expect(Media::query()->pluck('id')->all())->toBe([$used->id])
         ->and(Media::query()->whereKey($unused->modelKeys())->exists())->toBeFalse();

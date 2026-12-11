@@ -20,7 +20,7 @@ it('opens for people who can see the settings, under Integrations', function ():
 
     $this->get(route('admin.settings-webhooks'))
         ->assertOk()
-        ->assertSee('No webhooks yet.')
+        ->assertSee('No webhooks yet')
         ->assertSeeInOrder([route('admin.settings-integrations'), 'App Integrations', route('admin.settings-webhooks'), 'Webhooks']);
 });
 
@@ -126,7 +126,7 @@ it('deletes a webhook with its deliveries', function (): void {
         ->call('confirmDelete', $delivery->webhook_id)
         ->call('delete')
         ->assertDispatched('toast-show', toastSays('Webhook deleted.'))
-        ->assertSee('No webhooks yet.');
+        ->assertSee('No webhooks yet');
 
     expect(Webhook::query()->exists())->toBeFalse()->and(WebhookDelivery::query()->exists())->toBeFalse();
 });

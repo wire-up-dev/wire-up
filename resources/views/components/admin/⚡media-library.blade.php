@@ -902,9 +902,11 @@ return new class extends Component
                             </div>
                         @empty
                             @if ($loaded)
-                                <div class="col-span-full py-10 text-center">
-                                    <flux:text class="text-zinc-500 dark:text-zinc-400">{{ $usage === 'unused' ? __('Every file is in use.') : __('No media found.') }}</flux:text>
-                                </div>
+                                <x-admin.empty-state
+                                    class="col-span-full"
+                                    icon="photo"
+                                    :heading="$usage === 'unused' ? __('Every file is in use') : __('No media found')"
+                                />
                             @endif
 
                         @endforelse

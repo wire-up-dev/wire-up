@@ -50,11 +50,11 @@ it('lists unresolved errors first by default, latest first, and filters and sear
         ->assertSee('Older trouble')
         ->assertDontSee('Newer trouble')
         ->set('search', 'nothing like this')
-        ->assertSee('No errors match these filters.');
+        ->assertSee('Nothing matches');
 
     ErrorLog::query()->update(['resolved_at' => now()]);
 
-    Livewire::test('pages::admin.settings-errors')->assertSee('No unresolved errors.');
+    Livewire::test('pages::admin.settings-errors')->assertSee('No unresolved errors');
 });
 
 it('opens an error from a report link and shows everything about it', function (): void {

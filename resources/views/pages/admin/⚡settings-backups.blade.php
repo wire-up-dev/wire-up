@@ -372,7 +372,11 @@ return new class extends Component
                 @endif
 
                 @if ($this->rows === [])
-                    <flux:text variant="subtle">{{ __('No backups yet.') }}</flux:text>
+                    <x-admin.empty-state
+                        icon="circle-stack"
+                        :heading="__('No backups yet')"
+                        :text="__('Scheduled and manual backups show up here.')"
+                    />
                 @else
                     <flux:table>
                         <flux:table.columns>

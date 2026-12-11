@@ -18,6 +18,27 @@
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
+
+    --color-brand: #38b6ff;
+
+    --animate-circuit-pulse: circuit-pulse 2.4s ease-in-out infinite;
+
+    @keyframes circuit-pulse {
+        from {
+            stroke-dashoffset: 100;
+            opacity: 0;
+        }
+        20% {
+            opacity: 1;
+        }
+        70% {
+            opacity: 1;
+        }
+        to {
+            stroke-dashoffset: -18;
+            opacity: 0;
+        }
+    }
 }
 
 @layer theme {

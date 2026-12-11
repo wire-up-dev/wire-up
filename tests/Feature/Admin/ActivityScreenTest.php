@@ -148,13 +148,13 @@ it('filters by area and person and searches items and names', function (): void 
         ->assertSee('backup-manual.zip')
         ->assertDontSee('Spring menu')
         ->set('search', 'nothing like this')
-        ->assertSee('No activity matches these filters.');
+        ->assertSee('Nothing matches');
 });
 
 it('says when nothing has been logged yet', function (): void {
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.settings-activity')->assertSee('Nothing yet.');
+    Livewire::test('pages::admin.settings-activity')->assertSee('No activity yet');
 });
 
 it('shows the log only to people allowed to see it', function (): void {

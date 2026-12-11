@@ -101,7 +101,7 @@ it('names a developer only as Developer in the activity log and page history for
         ->assertSee('Developer')
         ->assertDontSee('Razvan Dev')
         ->set('search', 'Razvan')
-        ->assertSee('No activity matches these filters.');
+        ->assertSee('Nothing matches');
 
     $this->actingAs($developer);
 

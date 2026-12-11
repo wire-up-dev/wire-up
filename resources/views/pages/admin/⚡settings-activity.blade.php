@@ -145,8 +145,19 @@ return new class extends Component
         </div>
 
         @if ($this->activities->isEmpty())
-            <flux:text variant="subtle">
-                {{ $search === '' && $area === '' && $person === '' ? __('Nothing yet.') : __('No activity matches these filters.') }}</flux:text>
+            @if ($search === '' && $area === '' && $person === '')
+                <x-admin.empty-state
+                    icon="clock"
+                    :heading="__('No activity yet')"
+                    :text="__('Changes made in the admin show up here.')"
+                />
+            @else
+                <x-admin.empty-state
+                    icon="clock"
+                    :heading="__('Nothing matches')"
+                    :text="__('Try another search or filter.')"
+                />
+            @endif
         @else
             <flux:table :paginate="$this->activities" class="md:table-fixed">
                 <flux:table.columns>

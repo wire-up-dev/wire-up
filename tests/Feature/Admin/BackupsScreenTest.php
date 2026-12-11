@@ -66,7 +66,7 @@ it('says when there are no backups yet and keeps automatic backups off', functio
 
     Livewire::test('pages::admin.settings-backups')
         ->assertSet('enabled', false)
-        ->assertSee('No backups yet.')
+        ->assertSee('No backups yet')
         ->assertDontSee('How often');
 });
 

@@ -661,7 +661,11 @@ return new class extends Component
             >
                 <div class="space-y-4">
                     @if ($types === [])
-                        <flux:text variant="subtle">{{ __('No content types yet. Add a preset or a custom type below.') }}</flux:text>
+                        <x-admin.empty-state
+                            icon="rectangle-stack"
+                            :heading="__('No content types yet')"
+                            :text="__('Add a preset or a custom type below.')"
+                        />
                     @else
                         <div wire:sort="reorderTypes" class="space-y-3">
                             @foreach ($types as $index => $type)

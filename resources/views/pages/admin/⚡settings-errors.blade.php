@@ -301,8 +301,20 @@ return new class extends Component
                         </flux:table.row>
                     @empty
                         <flux:table.row>
-                            <flux:table.cell colspan="6" class="py-10 text-center">
-                                {{ $status === '' && $search === '' ? __('No unresolved errors.') : __('No errors match these filters.') }}
+                            <flux:table.cell colspan="6">
+                                @if ($status === '' && $search === '')
+                                    <x-admin.empty-state
+                                        icon="check-circle"
+                                        :heading="__('No unresolved errors')"
+                                        :text="__('Errors the site runs into show up here.')"
+                                    />
+                                @else
+                                    <x-admin.empty-state
+                                        icon="bug-ant"
+                                        :heading="__('Nothing matches')"
+                                        :text="__('Try another search or filter.')"
+                                    />
+                                @endif
                             </flux:table.cell>
                         </flux:table.row>
                     @endforelse
