@@ -110,7 +110,10 @@ it('keeps the other languages when renaming a page', function (): void {
 });
 
 it('toggles noindex without losing the rest of the page metadata', function (): void {
-    $page = pageTitled('Welcome');
+    $page = Page::factory()->create([
+        'title' => 'Landing',
+        'metadata' => ['layout' => ['hideHeader' => true], 'noindex' => true, 'published_locales' => ['en']],
+    ]);
 
     expect($page->isNoindex())->toBeTrue();
 

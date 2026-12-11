@@ -1,0 +1,523 @@
+@php
+    $traces = [
+        ['M186 158V114L162 90H136', 0],
+        ['M214 158V128L238 104H312V92', 1],
+        ['M158 186H96L76 166H0', 2],
+        ['M158 214H118L80 252V290', 1],
+        ['M242 186H310L330 166H400', 2],
+        ['M242 214H282L320 252V300', 1],
+        ['M186 242V318L170 334V400', 2],
+        ['M214 242V300L242 328H272', 1],
+        ['M40 76H18L0 58', 3],
+        ['M336 36V0', 3],
+        ['M72 346V400', 3],
+        ['M368 328H400', 3],
+    ];
+    $vias = [[18, 76], [336, 14], [72, 380], [384, 328], [96, 186], [310, 186], [186, 318], [118, 214]];
+    $blocks = [[40, 48, 0], [264, 36, 1], [24, 290, 1], [272, 300, 2]];
+@endphp
+
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    @if ($favicon)
+        <link rel="icon" href="{{ $favicon }}" />
+    @else
+        <link
+            rel="icon"
+            type="image/png"
+            href="{{ Vite::asset('resources/images/favicon-96x96.png') }}"
+            sizes="96x96"
+        />
+        <link rel="icon" type="image/svg+xml" href="{{ Vite::asset('resources/images/favicon.svg') }}" />
+        <link rel="shortcut icon" href="{{ Vite::asset('resources/images/favicon.ico') }}" />
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="{{ Vite::asset('resources/images/apple-touch-icon.png') }}"
+        />
+    @endif
+    <title>Wire Up</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --page: #fdfdfc;
+            --card: #fff;
+            --text: #1b1b18;
+            --muted: #706f6c;
+            --line: #e3e3e0;
+            --dot: #dbdbd7;
+            --edge: rgba(26, 26, 0, 0.16);
+            --button: #1b1b18;
+            --button-text: #fff;
+            --accent: #38b6ff;
+            --spark: #8fd6ff;
+            --ember: #1b4f70;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0a0a0a;
+                --card: #161615;
+                --text: #ededec;
+                --muted: #a1a09a;
+                --line: #3e3e3a;
+                --dot: #3e3e3a;
+                --edge: #fffaed2d;
+                --button: #eeeeec;
+                --button-text: #1c1c1a;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--page);
+            color: var(--text);
+            font:
+                13px/20px ui-sans-serif,
+                system-ui,
+                -apple-system,
+                'Segoe UI',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .welcome {
+            display: flex;
+            flex-direction: column-reverse;
+            width: 100%;
+            max-width: 335px;
+            border-radius: 0.5rem;
+            box-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.04),
+                0 12px 32px -12px rgba(0, 0, 0, 0.1);
+            transition: opacity 750ms;
+        }
+
+        @starting-style {
+            .welcome {
+                opacity: 0;
+            }
+        }
+
+        .intro {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 0 0 0.5rem 0.5rem;
+            background: var(--card);
+            box-shadow: inset 0 0 0 1px var(--edge);
+        }
+
+        .logo {
+            display: block;
+            width: 146px;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+        .logo svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            fill: currentColor;
+        }
+
+        h1 {
+            margin: 0 0 0.25rem;
+            font-size: inherit;
+            font-weight: 500;
+        }
+        p {
+            margin: 0;
+        }
+        .muted {
+            color: var(--muted);
+        }
+
+        .steps {
+            list-style: none;
+            margin: 0.5rem 0 1rem;
+            padding: 0;
+        }
+        .steps li {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem 0;
+        }
+        .steps li::before {
+            content: '';
+            position: absolute;
+            left: 0.4rem;
+            border-left: 1px solid var(--line);
+        }
+        .steps li:first-child::before {
+            top: 50%;
+            bottom: 0;
+        }
+        .steps li:last-child::before {
+            top: 0;
+            bottom: 50%;
+        }
+
+        .dot {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 0.875rem;
+            height: 0.875rem;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--page);
+            box-shadow:
+                0 0 1px rgba(0, 0, 0, 0.03),
+                0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        .dot::after {
+            content: '';
+            width: 0.375rem;
+            height: 0.375rem;
+            border-radius: 999px;
+            background: var(--dot);
+        }
+
+        .steps a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-left: 0.25rem;
+            color: var(--text);
+            font-weight: 500;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        .steps a:hover {
+            text-decoration-color: var(--accent);
+        }
+        .steps svg {
+            width: 0.625rem;
+            height: 0.625rem;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 0.375rem 1.25rem;
+            border: 1px solid var(--button);
+            border-radius: 0.25rem;
+            background: var(--button);
+            color: var(--button-text);
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .button:hover {
+            opacity: 0.88;
+        }
+        .button:focus-visible,
+        .steps a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .version {
+            margin-top: 1.5rem;
+        }
+
+        .artwork {
+            position: relative;
+            aspect-ratio: 335 / 364;
+            width: 100%;
+            flex-shrink: 0;
+            margin-bottom: -1px;
+            overflow: hidden;
+            border-radius: 0.5rem 0.5rem 0 0;
+            background: radial-gradient(ellipse at 50% 50%, #2a2a28 0%, #161615 100%);
+        }
+
+        .artwork::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow:
+                inset 0 0 0 1px var(--edge),
+                inset 0 0 32px rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+        }
+
+        .artwork svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .grid {
+            fill: #31312e;
+        }
+
+        .trace {
+            fill: none;
+            stroke: #3b3a37;
+            stroke-width: 1.5;
+            stroke-linejoin: round;
+            stroke-dasharray: 100;
+            animation: draw 1.4s cubic-bezier(0.6, 0, 0.2, 1) both;
+            animation-delay: calc(var(--wave) * 180ms);
+            transition: stroke 500ms ease-out calc(var(--wave) * 120ms);
+        }
+
+        .pulse {
+            fill: none;
+            stroke: var(--spark);
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-dasharray: 6 194;
+            opacity: 0;
+            filter: drop-shadow(0 0 2px var(--spark)) drop-shadow(0 0 6px var(--accent));
+            animation: pulse 3.2s linear infinite;
+            animation-delay: calc(1.2s + var(--wave) * 700ms);
+        }
+
+        .via {
+            fill: #161615;
+            stroke: #62605b;
+            stroke-width: 1.25;
+            transition: stroke 500ms ease-out;
+        }
+
+        .block rect.frame {
+            fill: #1d1d1b;
+            stroke: #3b3a37;
+            stroke-width: 1.25;
+            transition: stroke 500ms ease-out calc(300ms + var(--wave) * 160ms);
+        }
+
+        .block .heading {
+            fill: #494844;
+            transition: fill 500ms ease-out calc(300ms + var(--wave) * 160ms);
+        }
+        .block .text {
+            fill: #2a2a28;
+        }
+
+        .chip .body {
+            fill: url(#chip);
+            stroke: #494844;
+            stroke-width: 1.25;
+        }
+        .chip .pin {
+            fill: #62605b;
+        }
+        .chip .mark {
+            fill: #eeeeec;
+            transition:
+                fill 500ms ease-out,
+                filter 500ms ease-out;
+        }
+        .chip .halo {
+            fill: url(#halo);
+            opacity: 0;
+            transition: opacity 700ms ease-out;
+        }
+
+        .welcome:hover .trace,
+        .welcome:focus-within .trace {
+            stroke: var(--ember);
+        }
+        .welcome:hover .via,
+        .welcome:focus-within .via {
+            stroke: var(--spark);
+        }
+        .welcome:hover .block rect.frame,
+        .welcome:focus-within .block rect.frame {
+            stroke: var(--ember);
+        }
+        .welcome:hover .block .heading,
+        .welcome:focus-within .block .heading {
+            fill: var(--spark);
+        }
+        .welcome:hover .chip .mark,
+        .welcome:focus-within .chip .mark {
+            fill: var(--accent);
+            filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent), transparent 40%));
+        }
+        .welcome:hover .chip .halo,
+        .welcome:focus-within .chip .halo {
+            opacity: 0.35;
+        }
+
+        @keyframes draw {
+            from {
+                stroke-dashoffset: 100;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                stroke-dashoffset: 6;
+                opacity: 1;
+            }
+            45% {
+                stroke-dashoffset: -100;
+                opacity: 1;
+            }
+            46%,
+            100% {
+                stroke-dashoffset: -100;
+                opacity: 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .trace {
+                animation: none;
+                stroke-dasharray: none;
+            }
+            .pulse {
+                display: none;
+            }
+            .welcome,
+            .trace,
+            .via,
+            .block *,
+            .chip * {
+                transition: none;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            body {
+                padding: 2rem;
+            }
+            .welcome {
+                flex-direction: row;
+                max-width: 56rem;
+            }
+            .intro {
+                padding: 3.5rem 5rem 2.5rem;
+                border-radius: 0.5rem 0 0 0.5rem;
+            }
+            .steps {
+                margin-bottom: 1.5rem;
+            }
+            .version {
+                margin-top: 2rem;
+            }
+            .artwork {
+                aspect-ratio: auto;
+                width: 438px;
+                margin: 0 0 0 -1px;
+                border-radius: 0 0.5rem 0.5rem 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="welcome" data-welcome>
+        <div class="intro">
+            <span class="logo" role="img" aria-label="Wire Up">
+                <svg width="257" height="32" viewBox="0 0 257 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M3.5166 1.41168C-8.34597 -1.7562 13.5984 1.39494 13.7148 1.41168L23.4189 19.5816L33.123 1.41168H41.9619L51.7275 19.5816L61.4316 1.41168H71.5684L55.374 31.9058H48.0186L37.5117 12.2964L27.0654 31.9058H19.7109C19.694 31.7987 15.3877 4.58246 3.5166 1.41168ZM72.9902 1.41266H83V31.8638H72.9902V1.41266ZM85 1.41266H118.826C120.515 1.41271 122.041 1.69468 123.4 2.25934C124.801 2.82401 125.914 3.58662 126.738 4.54645C127.603 5.50622 128.036 6.55115 128.036 7.68024V15.5582C128.036 16.6873 127.603 17.7322 126.738 18.692C125.914 19.6518 124.801 20.4144 123.4 20.9791C122.041 21.5437 120.515 21.8257 118.826 21.8257L127.974 29.6187V31.8638H118.085L105.406 21.8472L93.1143 21.8687V31.8638H85V1.41266ZM171.104 7.97711H139.705V13.313H164.984V19.9205H139.705V25.2564H171.104V31.8638H130.001V1.36969H171.104V7.97711ZM179 1.41266H189V25.2564H201V1.41266H246.826C248.515 1.41271 250.041 1.69468 251.4 2.25934C252.801 2.82401 253.914 3.58662 254.738 4.54645C255.603 5.50622 256.036 6.55115 256.036 7.68024V15.5582C256.036 16.6873 255.603 17.7322 254.738 18.692C253.914 19.6518 252.801 20.4144 251.4 20.9791C250.041 21.5437 248.515 21.8257 246.826 21.8257H221.114V31.8638H213V8.86383H217.142L212.226 1.86383L207 8.86383H211V25.5963C211 26.7254 210.567 27.7702 209.702 28.73C208.878 29.6898 207.765 30.4524 206.364 31.0171C205.005 31.5817 203.479 31.8638 201.79 31.8638H188.21C186.521 31.8638 184.995 31.5817 183.636 31.0171C182.235 30.4524 181.122 29.6898 180.298 28.73C179.433 27.7702 179 26.7254 179 25.5963V1.41266ZM93.1143 15.2193H118.332V7.97711H93.1143V15.2193ZM221.114 15.2193H246.332V7.97711H221.114V15.2193Z" />
+                </svg>
+            </span>
+            <h1>{{ __('Let’s get started') }}</h1>
+            <p class="muted">
+                {{ __('Your site is installed and running.') }}<br />{{ __('Here’s what to do next:') }}
+            </p>
+            <ul class="steps">
+                <li>
+                    <span class="dot"></span>
+                    <span
+                        >{{ __('Publish your') }}<a
+                            href="{{ route('admin.pages-index') }}"
+                            >{{ __('Home page') }}</a
+                        ></span>
+                </li>
+                <li>
+                    <span class="dot"></span>
+                    <span
+                        >{{ __('Read the') }}<a href="https://wire-up.dev" target="_blank" rel="noopener noreferrer"
+                            >{{ __('Documentation') }}<svg viewBox="0 0 10 11" fill="none" aria-hidden="true"><path d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001" stroke="currentColor" stroke-linecap="square" /></svg></a
+                    ></span>
+                </li>
+            </ul>
+            @if ($signedIn)
+                <a class="button" href="{{ route('admin.dashboard') }}">{{ __('Open the admin') }}</a>
+            @else
+                <a class="button" href="{{ route('login') }}">{{ __('Log in') }}</a>
+            @endif
+            <p class="version muted">
+                Wire Up{{ $version !== null ? ' v'.mb_ltrim($version, 'vV') : '' }} (PHP {{ PHP_VERSION }})
+            </p>
+        </div>
+        <div class="artwork" aria-hidden="true">
+            <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+                        <circle class="grid" cx="8" cy="8" r="0.9" />
+                    </pattern>
+                    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#31312e" />
+                        <stop offset="1" stop-color="#1d1d1b" />
+                    </linearGradient>
+                    <radialGradient id="halo">
+                        <stop offset="0" stop-color="#38b6ff" />
+                        <stop offset="1" stop-color="#38b6ff" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+                <rect width="400" height="400" fill="url(#grid)" />
+                @foreach ($traces as [$path, $wave])
+                    <path class="trace" d="{{ $path }}" pathLength="100" style="--wave: {{ $wave }}" />
+                @endforeach
+                @foreach ($traces as $index => [$path, $wave])
+                    <path class="pulse" d="{{ $path }}" pathLength="100" style="--wave: {{ $index % 5 + $wave }}" />
+                @endforeach
+                @foreach ($vias as [$x, $y])
+                    <circle class="via" cx="{{ $x }}" cy="{{ $y }}" r="3" />
+                @endforeach
+                @foreach ($blocks as [$x, $y, $wave])
+                    <g class="block" style="--wave: {{ $wave }}">
+                        <rect class="frame" x="{{ $x }}" y="{{ $y }}" width="96" height="56" rx="6" />
+                        <rect class="heading" x="{{ $x + 12 }}" y="{{ $y + 13 }}" width="40" height="6" rx="3" />
+                        <rect class="text" x="{{ $x + 12 }}" y="{{ $y + 27 }}" width="72" height="4" rx="2" />
+                        <rect class="text" x="{{ $x + 12 }}" y="{{ $y + 37 }}" width="56" height="4" rx="2" />
+                    </g>
+                @endforeach
+                <g class="chip">
+                    <circle class="halo" cx="200" cy="200" r="110" />
+                    @foreach ([186, 214] as $offset)
+                        <rect class="pin" x="{{ $offset - 3 }}" y="152" width="6" height="6" rx="1" />
+                        <rect class="pin" x="{{ $offset - 3 }}" y="242" width="6" height="6" rx="1" />
+                        <rect class="pin" x="152" y="{{ $offset - 3 }}" width="6" height="6" rx="1" />
+                        <rect class="pin" x="242" y="{{ $offset - 3 }}" width="6" height="6" rx="1" />
+                    @endforeach
+                    <rect class="body" x="158" y="158" width="84" height="84" rx="10" />
+                    <path class="mark" transform="translate(168 168) scale(0.8)" d="M 7.733 25.459 C -4.13 22.291 17.814 25.442 17.931 25.459 L 27.635 43.629 L 37.339 25.459 L 46.178 25.459 L 55.944 43.629 L 65.648 25.459 L 75.784 25.459 L 59.59 55.953 L 52.235 55.953 L 41.728 36.343 L 31.281 55.953 L 23.927 55.953 C 23.91 55.846 19.604 28.629 7.733 25.459 Z" />
+                </g>
+            </svg>
+        </div>
+    </main>
+</body>
+</html>

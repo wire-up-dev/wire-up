@@ -74,8 +74,9 @@ it('lists pages with slug, url, status and homepage flag', function (): void {
     $response = WireUpServer::tool(ListPagesTool::class);
 
     $response->assertOk()
+        ->assertSee('"slug":"home"')
         ->assertSee('"is_homepage":true')
-        ->assertSee('"slug":"welcome"')
+        ->assertDontSee('"slug":"welcome"')
         ->assertSee('Unlinked Draft')
         ->assertSee('"id":'.$draft->id);
 });

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\Page;
+use App\Services\PageCache;
 use App\Services\SettingsService;
+use App\Services\UpdateService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -15,11 +18,20 @@ return new class extends Component
 
     public function mount(): void
     {
+        $site = SettingsService::current();
+        $home = $site->homePage(publishedOnly: ! request()->hasValidSignature());
+
+        if (! $home instanceof Page) {
+            resolve(PageCache::class)->skip();
+
+            throw new HttpResponseException(response()->view('welcome', [
+                'version' => resolve(UpdateService::class)->currentVersion(),
+                'signedIn' => auth()->check(),
+                'favicon' => $site->faviconUrl(),
+            ]));
+        }
+
         $privileged = auth()->user()?->canAccessAdmin() || request()->hasValidSignature();
-
-        $home = SettingsService::current()->homePage(publishedOnly: ! $privileged);
-
-        abort_unless($home instanceof Page, 404);
 
         $query = Page::query()->with('blocks')->whereKey($home->id);
 

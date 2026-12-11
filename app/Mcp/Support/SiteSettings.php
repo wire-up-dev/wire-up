@@ -21,7 +21,7 @@ final readonly class SiteSettings
             'title' => is_array($title) ? $title : [$default => (string) $title],
             'description' => is_array($description) ? $description : [$default => (string) $description],
             'noindex' => (bool) config('site.noindex', false),
-            'home_page_id' => SettingsService::current()->homePageId(),
+            'home_page_id' => SettingsService::current()->homePage(publishedOnly: false)?->id,
             'default_share_image' => data_get(config('site.default_og_image'), 'id'),
         ];
     }

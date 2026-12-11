@@ -130,22 +130,16 @@ it('shows a draft homepage through its preview link', function (): void {
         ->assertSee('This page is not published');
 });
 
-it('hides a draft homepage from a guest with no signature', function (): void {
-    $home = SettingsService::current()->homePage(publishedOnly: false);
-    $home->update(['status' => ContentStatus::DRAFT, 'metadata' => ['published_locales' => []]]);
-
-    $this->get(route('home'))->assertNotFound();
-});
-
-it('lets someone who can reach the admin see an unpublished homepage', function (): void {
-    $home = SettingsService::current()->homePage(publishedOnly: false);
-    $home->update(['status' => ContentStatus::DRAFT, 'metadata' => ['published_locales' => []]]);
+it('shows the welcome screen instead of a draft homepage, to guests and staff alike', function (): void {
+    $this->get(route('home'))->assertOk()->assertSee('data-welcome', false)->assertDontSee('Heading');
 
     $this->actingAsAdmin();
 
-    $this->get(route('home'))->assertOk()->assertSee('This page is not published');
+    $this->get(route('home'))->assertOk()->assertSee('data-welcome', false);
 });
 
 it('still serves a published homepage to a guest', function (): void {
-    $this->get(route('home'))->assertOk()->assertDontSee('This page is not published');
+    publishSeededHome();
+
+    $this->get(route('home'))->assertOk()->assertDontSee('data-welcome', false)->assertDontSee('This page is not published');
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\ActivityEvent;
 use App\Enums\ContentStatus;
 use App\Models\Activity;
+use App\Models\Page;
 use App\Models\Record;
 use App\Models\RecordType;
 use App\Models\Settings;
@@ -52,6 +53,12 @@ pest()->extend(TestCase::class)
 pest()->beforeEach(function (): void {
     Playwright::setTimeout(ParallelTesting::token() ? 60_000 : 15_000);
 })->in('Browser');
+
+function publishSeededHome(): Page
+{
+    return tap(Page::query()->whereRelation('slugs', 'slug', 'home')->firstOrFail())
+        ->update(['status' => ContentStatus::PUBLISHED, 'published_at' => now()->subDay()]);
+}
 
 function stripe(): FakeStripe
 {

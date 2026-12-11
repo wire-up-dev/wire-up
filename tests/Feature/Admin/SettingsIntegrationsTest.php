@@ -208,6 +208,7 @@ it('disconnects an integration by clearing its credential', function (): void {
 });
 
 it('injects the custom head and body code into the public site', function (): void {
+    publishSeededHome();
     Settings::set([
         'head_scripts' => '<script>window.headMarker=1</script>',
         'body_scripts' => '<script>window.bodyMarker=1</script>',

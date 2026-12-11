@@ -84,6 +84,7 @@ it('refuses to log in as someone who is not eligible, or while already viewing a
 });
 
 it('shows a banner with a way back on every site page while viewing as a member', function (): void {
+    publishSeededHome();
     viewingAsMember();
 
     $this->get(route('home'))

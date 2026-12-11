@@ -9,7 +9,6 @@ use App\Enums\BlockType;
 use App\Enums\ContentStatus;
 use App\Enums\MediaType;
 use App\Models\Page;
-use App\Services\SettingsService;
 use Laravel\Mcp\Response;
 
 final readonly class Pages
@@ -133,6 +132,6 @@ final readonly class Pages
 
     private static function isHomepage(Page $page): bool
     {
-        return SettingsService::current()->homePageId() === $page->id;
+        return $page->isHomePage();
     }
 }

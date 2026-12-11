@@ -38,13 +38,15 @@ it('marks the public site indexable by default', function (): void {
         ->assertDontSee('noindex', false);
 });
 
-it('marks the seeded welcome page noindex by default', function (): void {
+it('keeps the built-in welcome screen out of search results', function (): void {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('<meta name="robots" content="noindex, nofollow" />', false);
+        ->assertSee('data-welcome', false)
+        ->assertSee('<meta name="robots" content="noindex" />', false);
 });
 
 it('adds the robots noindex meta tag on the public site when discouraged', function (): void {
+    publishSeededHome();
     Settings::set(['noindex' => true]);
 
     $this->get(route('home'))

@@ -10,6 +10,7 @@ use App\Services\PageCache;
 use App\Services\SettingsService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -37,7 +38,7 @@ return new class extends Component
     public function mount(): void
     {
         $this->languages = Locale::query()->active()->orderBy('name')->pluck('code')->all();
-        $this->home_page_id = SettingsService::current()->homePageId();
+        $this->home_page_id = SettingsService::current()->homePage(publishedOnly: false)?->id;
         $this->contact_email = is_string(config('site.contact_email')) ? config()->string('site.contact_email') : '';
         $this->currency = SettingsService::current()->currency();
         $this->allow_registration = SettingsService::current()->allowsRegistration();
@@ -70,10 +71,12 @@ return new class extends Component
      * @return Collection<int, Page>
      */
     #[Computed]
-    public function publishedPages(): Collection
+    public function homePageOptions(): Collection
     {
+        $configured = SettingsService::current()->homePage(publishedOnly: false)?->id;
+
         return Page::query()
-            ->published()
+            ->where(fn (Builder $query): Builder => $query->published()->orWhere('id', $configured))
             ->with('translations')
             ->get();
     }
@@ -144,7 +147,7 @@ return new class extends Component
                 :placeholder="__('Select a page…')"
                 :description="__('The page shown at your site’s root. Visiting its own URL redirects there.')"
             >
-                @foreach ($this->publishedPages as $page)
+                @foreach ($this->homePageOptions as $page)
                     <flux:select.option :value="$page->id">{{ $page->title }}</flux:select.option>
                 @endforeach
             </flux:select>

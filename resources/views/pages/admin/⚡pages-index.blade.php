@@ -246,7 +246,7 @@ return new class extends Component
     #[Computed]
     public function homePageId(): ?int
     {
-        return SettingsService::current()->homePageId();
+        return SettingsService::current()->homePage(publishedOnly: false)?->id;
     }
 
     public function render(): View

@@ -507,11 +507,9 @@ it('builds a logo url for an svg even without a crop', function (): void {
         ->toContain('media/brand-logo.svg');
 });
 
-it('resolves the seeded welcome page as the homepage on a fresh install', function (): void {
-    $home = (new SettingsService)->homePage();
-
-    expect($home)->not->toBeNull()
-        ->and($home->slug)->toBe('welcome');
+it('points the homepage at the draft Home page on a fresh install, serving it only once published', function (): void {
+    expect((new SettingsService)->homePage())->toBeNull()
+        ->and((new SettingsService)->homePage(publishedOnly: false)?->slug)->toBe('home');
 });
 
 it('falls back to a published page with the home slug when no homepage is configured', function (): void {

@@ -19,27 +19,49 @@ function publishHomeCandidate(string $slug, array $attributes = []): Page
     return $page;
 }
 
-it('renders the seeded welcome page at the site root on a fresh install', function (): void {
+it('shows the built-in welcome screen at the site root until the Home page is published', function (): void {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('aria-label="Wire-Up"', false)
-        ->assertSee('Documentation')
+        ->assertSee('data-welcome', false)
+        ->assertSee('Let’s get started')
+        ->assertSee('href="'.route('admin.pages-index').'"', false)
         ->assertSee('https://wire-up.dev', false)
-        ->assertSee('Getting started')
-        ->assertSee('href="/login"', false)
-        ->assertSee('<meta name="robots" content="noindex, nofollow" />', false)
-        ->assertDontSee('data-site-header')
-        ->assertDontSee('data-site-footer');
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('(PHP '.PHP_VERSION.')')
+        ->assertDontSee('data-site-header', false);
+
+    expect($this->get(route('home'))->headers->get('X-Page-Cache'))->toBe('miss');
 });
 
-it('seeds the starter pages as drafts with only the welcome page published', function (): void {
-    expect(Page::query()->count())->toBe(4)
-        ->and(Page::query()->published()->count())->toBe(1)
-        ->and(Settings::get('home_page_id'))->toBe(Page::query()->published()->firstOrFail()->id);
+it('offers the way into the admin on the welcome screen to someone signed in', function (): void {
+    $this->actingAsAdmin()
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee('Open the admin')
+        ->assertSee('href="'.route('admin.dashboard').'"', false)
+        ->assertDontSee('href="'.route('login').'"', false);
+});
+
+it('seeds the starter pages as drafts, with Home as the homepage', function (): void {
+    $home = Page::query()->whereRelation('slugs', 'slug', 'home')->firstOrFail();
+
+    expect(Page::query()->count())->toBe(3)
+        ->and(Page::query()->published()->count())->toBe(0)
+        ->and(Settings::get('home_page_id'))->toBe($home->id);
 
     $this->get(route('page', ['slug' => 'home']))->assertNotFound();
     $this->get(route('page', ['slug' => 'about']))->assertNotFound();
     $this->get(route('page', ['slug' => 'contact']))->assertNotFound();
+    $this->get(route('page', ['slug' => 'welcome']))->assertNotFound();
+});
+
+it('serves the Home page at the site root once it is published', function (): void {
+    publishSeededHome();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Welcome to our website!')
+        ->assertDontSee('data-welcome', false);
 });
 
 it('renders the configured homepage at the site root', function (): void {
@@ -52,20 +74,23 @@ it('renders the configured homepage at the site root', function (): void {
         ->assertSee('Our landing.');
 });
 
-it('returns 404 at the site root when no homepage can be resolved', function (): void {
+it('shows the welcome screen when no homepage can be resolved', function (): void {
     Page::query()->delete();
 
-    $this->get(route('home'))->assertNotFound();
+    $this->get(route('home'))->assertOk()->assertSee('data-welcome', false);
 });
 
 it('redirects the homepage slug to the site root with a 301', function (): void {
-    $response = $this->get(route('page', ['slug' => 'welcome']));
+    publishSeededHome();
+
+    $response = $this->get(route('page', ['slug' => 'home']));
 
     $response->assertRedirect(route('home'));
     expect($response->getStatusCode())->toBe(301);
 });
 
 it('redirects the configured homepage slug, and leaves the old one reachable', function (): void {
+    publishSeededHome();
     $page = publishHomeCandidate('landing', ['title' => 'Landing Page']);
     Settings::set(['home_page_id' => $page->id]);
 
@@ -73,7 +98,7 @@ it('redirects the configured homepage slug, and leaves the old one reachable', f
         ->assertStatus(301)
         ->assertRedirect(route('home'));
 
-    $this->get(route('page', ['slug' => 'welcome']))->assertOk();
+    $this->get(route('page', ['slug' => 'home']))->assertOk();
 });
 
 it('does not redirect a normal page', function (): void {

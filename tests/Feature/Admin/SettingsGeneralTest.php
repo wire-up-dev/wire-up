@@ -175,13 +175,18 @@ it('rejects an unknown currency', function (): void {
         ->assertHasErrors(['currency']);
 });
 
-it('defaults the homepage to the seeded home page on mount', function (): void {
+it('keeps the draft Home page selected as the homepage so other settings can be saved', function (): void {
     $this->actingAsAdmin();
 
-    $homeId = SettingsService::current()->homePageId();
+    $home = SettingsService::current()->homePage(publishedOnly: false);
 
     Livewire::test('pages::admin.settings-general')
-        ->assertSet('home_page_id', $homeId);
+        ->assertSet('home_page_id', $home?->id)
+        ->assertSeeHtml('value="'.$home?->id.'"')
+        ->assertDontSeeHtml('value="'.Page::query()->whereRelation('slugs', 'slug', 'about')->value('id').'"')
+        ->set('contact_email', 'owner@example.com')
+        ->call('update')
+        ->assertHasNoErrors();
 });
 
 it('persists the chosen homepage', function (): void {

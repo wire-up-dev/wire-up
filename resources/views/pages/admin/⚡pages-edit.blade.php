@@ -174,7 +174,7 @@ return new class extends Component
     #[Computed]
     public function isHomePage(): bool
     {
-        return $this->page->id === SettingsService::current()->homePageId();
+        return $this->page->isHomePage();
     }
 
     public function render(): View

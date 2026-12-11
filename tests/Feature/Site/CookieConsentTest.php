@@ -6,6 +6,7 @@ use App\Models\Settings;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
+    publishSeededHome();
     Settings::set([
         'google_analytics_id' => 'G-TEST123',
         'head_scripts' => '<script>window.headMarker=1</script>',
