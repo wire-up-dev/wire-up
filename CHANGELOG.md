@@ -14,6 +14,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Deleting a block, a menu item or a custom menu no longer asks for confirmation. It happens straight away and the message that confirms it has an Undo button that puts it back where it was. Nothing is stored until you save, as before.
 - Drop files anywhere in the admin to upload them: a "Drop to upload" panel appears while you drag, and the files go to the media library with the usual size limits and duplicate check. Drops onto an upload field or a text editor, or while a dialog is open, are left to those as before.
 - The admin header shows who else has the same page, record, user or category open, as small avatars next to search ("Ada is also editing"). It updates every 20 seconds and drops people who leave or close the tab. Developers stay hidden from other roles.
+- Share images for pages and records are now drawn by PHP instead of a headless browser, so they work on servers without Playwright or Chromium. The title uses the site's heading font, fetched once from Google Fonts and kept in `storage/app/fonts`, with a bundled Inter when the font isn't available. A raster header logo now appears in the footer; SVG logos show the site name. Existing cards are redrawn the next time their page is saved, or all at once with `php artisan wireup:og:generate`.
 
 ## v0.9.6 — 2026-11-27
 

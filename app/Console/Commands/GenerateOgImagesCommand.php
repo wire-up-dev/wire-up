@@ -35,7 +35,7 @@ final class GenerateOgImagesCommand extends Command
         $this->components->info("Generated or confirmed {$made} share images.");
 
         if ($skipped > 0) {
-            $this->components->warn("Skipped {$skipped} without a usable title, or because no headless browser is available.");
+            $this->components->warn("Skipped {$skipped} without a usable title or that could not be drawn.");
         }
 
         return self::SUCCESS;

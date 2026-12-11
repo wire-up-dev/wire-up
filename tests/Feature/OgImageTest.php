@@ -11,22 +11,25 @@ use App\Models\Record;
 use App\Models\RecordType;
 use App\Models\Settings;
 use App\Services\OgImageService;
-use Illuminate\Process\PendingProcess;
+use Illuminate\Http\Client\Request;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     config()->set('wireup.og_path', storage_path('framework/testing/og-'.Str::random(8)));
     config()->set('wireup.og_images', true);
+    Settings::set(['heading_font' => 'system']);
     Queue::fake();
 });
 
 afterEach(function (): void {
     File::deleteDirectory(config()->string('wireup.og_path'));
+    File::deleteDirectory(config()->string('wireup.font_path'));
 });
 
 function sharedPage(string $slug = 'shared', string $title = 'A page worth sharing'): Page
@@ -42,18 +45,37 @@ function sharedPage(string $slug = 'shared', string $title = 'A page worth shari
     return $page;
 }
 
-function fakeOgBrowser(): void
+function fakeGoogleFonts(): void
 {
-    Process::fake(['*' => function (PendingProcess $process) {
-        $target = collect((array) $process->command)->first(fn (string $part): bool => str_ends_with($part, '.png'));
+    Http::fake([
+        'fonts.googleapis.com/*' => Http::response("@font-face { src: url(https://fonts.gstatic.com/s/heading/v1/heading.ttf) format('truetype'); }"),
+        'fonts.gstatic.com/*' => Http::response(File::get(resource_path('fonts/Inter-Bold.ttf'))),
+    ]);
+}
 
-        if (is_string($target)) {
-            File::ensureDirectoryExists(dirname($target));
-            File::put($target, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', true));
-        }
+function cardPixel(string $file, int $x, int $y): string
+{
+    $image = imagecreatefromstring((string) file_get_contents($file));
+    $rgb = imagecolorsforindex($image, (int) imagecolorat($image, $x, $y));
 
-        return Process::result('captured');
-    }]);
+    return sprintf('#%02x%02x%02x', $rgb['red'], $rgb['green'], $rgb['blue']);
+}
+
+/**
+ * @param  array<int, array{int, int, int}>  $halves
+ */
+function twoColourPng(array $halves): string
+{
+    $image = imagecreatetruecolor(200, 100);
+
+    foreach ($halves as $index => [$red, $green, $blue]) {
+        imagefilledrectangle($image, $index * 100, 0, $index * 100 + 99, 99, (int) imagecolorallocate($image, $red, $green, $blue));
+    }
+
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
 }
 
 it('queues a share image when published content is saved', function (): void {
@@ -68,29 +90,33 @@ it('queues nothing for content that is not published anywhere', function (): voi
     Queue::assertNotPushed(GenerateOgImage::class);
 });
 
-it('captures the card at the size social networks expect', function (): void {
-    fakeOgBrowser();
-
-    expect(resolve(OgImageService::class)->generate(sharedPage(), 'en'))->toBeTrue();
-
-    Process::assertRan(fn (PendingProcess $process): bool => str_contains(implode(' ', (array) $process->command), '1200,630'));
-});
-
-it('reuses the cached card instead of opening a browser again', function (): void {
-    fakeOgBrowser();
+it('draws the card at the size social networks expect, in the theme colours', function (): void {
+    Settings::set(['theme' => 'custom', 'colors' => ['body_bg' => '#0b1020', 'body_text' => '#f8fafc', 'accent' => '#38b6ff']]);
 
     $page = sharedPage();
     $images = resolve(OgImageService::class);
 
-    $images->generate($page, 'en');
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'should not run', exitCode: 1)]);
-
     expect($images->generate($page, 'en'))->toBeTrue();
+
+    $file = (string) $images->file($page, 'en');
+
+    expect(getimagesize($file))->toMatchArray([0 => 1200, 1 => 630, 'mime' => 'image/png'])
+        ->and(cardPixel($file, 10, 10))->toBe('#0b1020')
+        ->and(cardPixel($file, 120, 77))->toBe('#38b6ff');
+});
+
+it('reuses the cached card instead of drawing it again', function (): void {
+    $page = sharedPage();
+    $images = resolve(OgImageService::class);
+
+    $images->generate($page, 'en');
+    File::put((string) $images->file($page, 'en'), 'cached');
+
+    expect($images->generate($page, 'en'))->toBeTrue()
+        ->and(File::get((string) $images->file($page, 'en')))->toBe('cached');
 });
 
 it('rebuilds the card when the title changes and drops the old one', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage();
     $images = resolve(OgImageService::class);
     $images->generate($page, 'en');
@@ -107,8 +133,6 @@ it('rebuilds the card when the title changes and drops the old one', function ()
 });
 
 it('serves the generated card over a public url without cookies', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage();
     resolve(OgImageService::class)->generate($page, 'en');
 
@@ -122,8 +146,6 @@ it('serves the generated card over a public url without cookies', function (): v
 });
 
 it('refuses the card for content that is not live', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage('draft-card');
     resolve(OgImageService::class)->generate($page, 'en');
     $page->update(['status' => ContentStatus::DRAFT, 'metadata' => ['published_locales' => []]]);
@@ -132,8 +154,6 @@ it('refuses the card for content that is not live', function (): void {
 });
 
 it('keeps an uploaded share image ahead of the generated one', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage('own-image');
     resolve(OgImageService::class)->generate($page, 'en');
 
@@ -148,52 +168,39 @@ it('keeps an uploaded share image ahead of the generated one', function (): void
     $this->get('/own-image')->assertOk()->assertDontSee('/og/page/', false);
 });
 
-it('falls back to the site default when no browser can make a card', function (): void {
-    Settings::set(['default_og_image' => ['source' => 'fallback.jpg', 'crop' => ['default' => ['crop_w' => 1200, 'crop_h' => 630, 'crop_x' => 0, 'crop_y' => 0]]]]);
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'sh: npx: command not found', exitCode: 127)]);
+it('reports a card that cannot be drawn and falls back to the site default', function (): void {
+    Exceptions::fake();
+    Settings::set([
+        'heading_font' => 'playfair-display',
+        'default_og_image' => ['source' => 'fallback.jpg', 'crop' => ['default' => ['crop_w' => 1200, 'crop_h' => 630, 'crop_x' => 0, 'crop_y' => 0]]],
+    ]);
+    File::ensureDirectoryExists(config()->string('wireup.font_path'));
+    File::put(config()->string('wireup.font_path').'/playfair-display-700.ttf', 'not a font');
+    File::put(config()->string('wireup.font_path').'/playfair-display-600.ttf', 'not a font');
 
-    $page = sharedPage('no-browser');
+    $page = sharedPage('broken');
 
     expect(resolve(OgImageService::class)->generate($page, 'en'))->toBeFalse();
 
-    $this->get('/no-browser')->assertOk()->assertDontSee('/og/page/', false)->assertSee('fallback.jpg', false);
-});
-
-it('logs nothing when the server has no headless browser', function (string $output): void {
-    Exceptions::fake();
-    Process::fake(['*' => Process::result(output: '', errorOutput: $output, exitCode: 1)]);
-
-    expect(resolve(OgImageService::class)->generate(sharedPage('quiet'), 'en'))->toBeFalse();
-
-    Exceptions::assertNothingReported();
-})->with([
-    'browser not installed' => ["Executable doesn't exist at /home/wireup/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell"],
-    'playwright not installed' => ['sh: npx: command not found'],
-]);
-
-it('still logs a card that fails for another reason', function (): void {
-    Exceptions::fake();
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'Target page, context or browser has been closed', exitCode: 1)]);
-
-    expect(resolve(OgImageService::class)->generate(sharedPage('broken'), 'en'))->toBeFalse();
-
-    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'Target page, context or browser has been closed'));
+    Exceptions::assertReported(ErrorException::class);
+    $this->get('/broken')->assertOk()->assertDontSee('/og/page/', false)->assertSee('fallback.jpg', false);
 });
 
 it('never puts the generated card in the media library', function (): void {
-    fakeOgBrowser();
-
     resolve(OgImageService::class)->generate(sharedPage(), 'en');
 
     expect(Media::query()->count())->toBe(0);
 });
 
-it('leaves no temporary html behind', function (): void {
-    fakeOgBrowser();
+it('leaves no temporary files behind', function (): void {
+    fakeGoogleFonts();
+    Settings::set(['heading_font' => 'playfair-display']);
 
-    resolve(OgImageService::class)->generate(sharedPage(), 'en');
+    $page = sharedPage();
+    resolve(OgImageService::class)->generate($page, 'en');
 
-    expect(File::glob(config()->string('wireup.og_path').'/*.html'))->toBeEmpty();
+    expect(File::glob(config()->string('wireup.og_path').'/page-'.$page->id.'/*.tmp'))->toBeEmpty()
+        ->and(File::glob(config()->string('wireup.font_path').'/*.tmp'))->toBeEmpty();
 });
 
 it('skips content with no usable title', function (): void {
@@ -203,8 +210,6 @@ it('skips content with no usable title', function (): void {
 });
 
 it('forgets the cards when the content is deleted', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage('to-delete');
     resolve(OgImageService::class)->generate($page, 'en');
 
@@ -217,8 +222,6 @@ it('forgets the cards when the content is deleted', function (): void {
 });
 
 it('generates for every published page and record from the command', function (): void {
-    fakeOgBrowser();
-
     $first = sharedPage('one', 'First page');
     $second = sharedPage('two', 'Second page');
 
@@ -231,8 +234,6 @@ it('generates for every published page and record from the command', function ()
 });
 
 it('runs the job for each published locale', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage('jobbed');
 
     new GenerateOgImage('page', (int) $page->id)->handle(resolve(OgImageService::class));
@@ -257,8 +258,6 @@ function sharedRecord(string $title = 'A record worth sharing'): Record
 }
 
 it('makes and serves a card for a record too', function (): void {
-    fakeOgBrowser();
-
     $record = sharedRecord();
 
     expect(resolve(OgImageService::class)->generate($record, 'en'))->toBeTrue();
@@ -269,8 +268,6 @@ it('makes and serves a card for a record too', function (): void {
 });
 
 it('runs the job for a record', function (): void {
-    fakeOgBrowser();
-
     $record = sharedRecord();
 
     new GenerateOgImage('record', (int) $record->id)->handle(resolve(OgImageService::class));
@@ -279,11 +276,9 @@ it('runs the job for a record', function (): void {
 });
 
 it('does nothing when the job runs for content that is gone', function (): void {
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'should not run', exitCode: 1)]);
-
     new GenerateOgImage('page', 999999)->handle(resolve(OgImageService::class));
 
-    Process::assertNothingRan();
+    expect(File::isDirectory(config()->string('wireup.og_path')))->toBeFalse();
 });
 
 it('keeps one job per piece of content on the queue', function (): void {
@@ -294,8 +289,6 @@ it('keeps one job per piece of content on the queue', function (): void {
 });
 
 it('rebuilds every card when the command is forced', function (): void {
-    fakeOgBrowser();
-
     $page = sharedPage('forced', 'Forced page');
     $images = resolve(OgImageService::class);
     $images->generate($page, 'en');
@@ -309,9 +302,7 @@ it('rebuilds every card when the command is forced', function (): void {
 });
 
 it('reports what it had to skip', function (): void {
-    Process::fake(['*' => Process::result(output: '', errorOutput: 'sh: npx: command not found', exitCode: 127)]);
-
-    sharedPage('skipped', 'Cannot be drawn');
+    sharedPage('skipped', '');
 
     $this->artisan('wireup:og:generate')
         ->expectsOutputToContain('Skipped')
@@ -324,3 +315,100 @@ it('has no card for a record without a page of its own', function (): void {
 
     $this->get(route('og.show', ['type' => 'record', 'id' => $record->id, 'locale' => 'en']))->assertNotFound();
 });
+
+it('draws the title in the site heading font, fetched from Google once', function (): void {
+    fakeGoogleFonts();
+    Settings::set(['heading_font' => 'playfair-display']);
+
+    $images = resolve(OgImageService::class);
+    $images->generate(sharedPage('first'), 'en');
+    $images->generate(sharedPage('second', 'Another page'), 'en');
+
+    expect(File::exists(config()->string('wireup.font_path').'/playfair-display-700.ttf'))->toBeTrue()
+        ->and(File::exists(config()->string('wireup.font_path').'/playfair-display-600.ttf'))->toBeTrue();
+
+    Http::assertSentCount(4);
+    Http::assertSent(fn (Request $request): bool => ($request->data()['family'] ?? null) === 'Playfair Display:wght@700');
+});
+
+it('falls back to the regular weight of a font that has no bold', function (): void {
+    Http::fake([
+        'fonts.googleapis.com/*' => fn (Request $request) => str_contains($request['family'], ':wght@')
+            ? Http::response('Font family not found', 400)
+            : Http::response("@font-face { src: url(https://fonts.gstatic.com/s/bebasneue/v1/regular.ttf) format('truetype'); }"),
+        'fonts.gstatic.com/*' => Http::response(File::get(resource_path('fonts/Inter-Bold.ttf'))),
+    ]);
+    Settings::set(['heading_font' => 'bebas-neue']);
+
+    resolve(OgImageService::class)->generate(sharedPage(), 'en');
+
+    expect(File::exists(config()->string('wireup.font_path').'/bebas-neue-700.ttf'))->toBeTrue();
+});
+
+it('uses the bundled font when Google cannot supply one, and asks again a day later', function (Closure $google): void {
+    Http::fake(['fonts.googleapis.com/*' => $google, 'fonts.gstatic.com/*' => Http::response('<html>Not a font</html>')]);
+    Settings::set(['heading_font' => 'playfair-display']);
+
+    $images = resolve(OgImageService::class);
+    $page = sharedPage();
+
+    expect($images->generate($page, 'en'))->toBeTrue()
+        ->and(File::glob(config()->string('wireup.font_path').'/*.ttf'))->toBeEmpty();
+
+    $sent = count(Http::recorded());
+    $images->generate(sharedPage('again', 'Another page'), 'en');
+    expect(Http::recorded())->toHaveCount($sent);
+
+    $this->travel(25)->hours();
+    $images->generate(sharedPage('later', 'A later page'), 'en');
+    expect(count(Http::recorded()))->toBeGreaterThan($sent);
+})->with([
+    'refused' => [fn (): Closure => fn () => Http::response('Font family not found', 400)],
+    'no font file listed' => [fn (): Closure => fn () => Http::response('@font-face { font-family: x; }')],
+    'download is not a font' => [fn (): Closure => fn () => Http::response("@font-face { src: url(https://fonts.gstatic.com/s/x/v1/x.ttf) format('truetype'); }")],
+    'offline' => [fn (): Closure => fn () => Http::failedConnection()],
+]);
+
+it('rebuilds the card when the heading font changes', function (): void {
+    fakeGoogleFonts();
+
+    $page = sharedPage();
+    $images = resolve(OgImageService::class);
+    $images->generate($page, 'en');
+    $before = $images->file($page, 'en');
+
+    Settings::set(['heading_font' => 'playfair-display']);
+    $images->generate($page, 'en');
+
+    expect($images->file($page, 'en'))->not->toBe($before)
+        ->and(File::glob(config()->string('wireup.og_path').'/page-'.$page->id.'/en-*.png'))->toHaveCount(1);
+});
+
+it('puts a raster header logo in the footer, cropped like the site', function (): void {
+    Storage::fake('public');
+    Storage::disk('public')->put('logo.png', twoColourPng([[255, 0, 0], [0, 0, 255]]));
+    Settings::set(['logo_header' => ['source' => 'logo.png', 'crop' => ['default' => ['crop_w' => 100, 'crop_h' => 100, 'crop_x' => 100, 'crop_y' => 0]]]]);
+
+    $page = sharedPage();
+    $images = resolve(OgImageService::class);
+    $images->generate($page, 'en');
+
+    expect(cardPixel((string) $images->file($page, 'en'), 90, 540))->toBe('#0000ff');
+});
+
+it('shows the site name when the logo cannot be drawn', function (string $source): void {
+    Storage::fake('public');
+    $images = resolve(OgImageService::class);
+
+    $plain = sharedPage('plain');
+    $images->generate($plain, 'en');
+
+    Settings::set(['logo_header' => ['source' => $source]]);
+    $logo = sharedPage('with-logo');
+    $images->generate($logo, 'en');
+
+    expect(File::get((string) $images->file($logo, 'en')))->toBe(File::get((string) $images->file($plain, 'en')));
+})->with([
+    'svg logo' => ['logo.svg'],
+    'missing file' => ['missing.png'],
+]);

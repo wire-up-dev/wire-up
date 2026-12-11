@@ -24,6 +24,8 @@ return [
 
     'og_path' => storage_path('app/og'),
 
+    'font_path' => storage_path('app/fonts'),
+
     'backups_to_keep' => 5,
 
     'draft_preview_days' => 7,

@@ -42,6 +42,7 @@ pest()->extend(TestCase::class)
             'media.cache_path' => storage_path('framework/images/test-'.(ParallelTesting::token() ?: 'single')),
             'wireup.build_path' => storage_path('framework/testing/build-'.(ParallelTesting::token() ?: 'single')),
             'wireup.updates_path' => storage_path('framework/testing/updates-'.(ParallelTesting::token() ?: 'single')),
+            'wireup.font_path' => storage_path('framework/testing/fonts-'.(ParallelTesting::token() ?: 'single')),
         ]);
 
         $this->freezeTime();
