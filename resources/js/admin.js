@@ -8,6 +8,7 @@ import mediaLibrary from "./admin/media-library";
 import mediaCropper from "./admin/media-cropper";
 import bulkSelection from "./admin/bulk-selection";
 import adminShortcuts from "./admin/shortcuts";
+import dropUpload from "./admin/drop-upload";
 
 import.meta.glob(["../images/**/*"], {
     eager: true,
@@ -25,6 +26,7 @@ const registerAdminAlpineData = () => {
     Alpine.data("mediaCropper", mediaCropper);
     Alpine.data("bulkSelection", bulkSelection);
     Alpine.data("adminShortcuts", adminShortcuts);
+    Alpine.data("dropUpload", dropUpload);
 };
 
 if (window.Alpine) {

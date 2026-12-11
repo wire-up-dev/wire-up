@@ -1098,3 +1098,13 @@ it('does not let the browser supply its own pexels results', function (): void {
     expect(fn () => Livewire::test('admin.media-library')->set('pexelsResults', [['id' => 1, 'download_url' => 'http://127.0.0.1/', 'extension' => 'html']]))
         ->toThrow(CannotUpdateLockedPropertyException::class);
 });
+
+it('suggests dropping files when the unfiltered library is empty', function (): void {
+    Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'media-gallery', type: null, max: 50, media: null)
+        ->assertSee('No media found')
+        ->assertSee('Drop files anywhere to upload.')
+        ->set('search', 'holiday')
+        ->assertSee('No media found')
+        ->assertDontSee('Drop files anywhere to upload.');
+});

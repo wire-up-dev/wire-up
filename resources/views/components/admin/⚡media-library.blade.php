@@ -906,6 +906,7 @@ return new class extends Component
                                     class="col-span-full"
                                     icon="photo"
                                     :heading="$usage === 'unused' ? __('Every file is in use') : __('No media found')"
+                                    :text="$search === '' && $usage === '' && $typeFilter === ($type->value ?? '') ? __('Drop files anywhere to upload.') : null"
                                 />
                             @endif
 
@@ -1480,6 +1481,10 @@ return new class extends Component
 
     this.el.querySelector('[data-flux-file-upload]')?.addEventListener('drop', async (e) => {
         await uploadFiles(e.dataTransfer.files);
+    });
+
+    window.addEventListener('media-library-upload', async (e) => {
+        await uploadFiles(e.detail.files);
     });
 
     const uploadFiles = async (files) => {

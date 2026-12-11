@@ -248,6 +248,8 @@
 
     <x-admin.keyboard-shortcuts />
 
+    <x-admin.drop-upload />
+
     @fluxScripts
 </body>
 </html>

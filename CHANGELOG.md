@@ -12,6 +12,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Keyboard shortcuts in the admin: `g` then a letter jumps to a section (`g p` for Pages, `g s` for Settings, `g m` for the media library), `/` opens search, `n` opens the Add dialog on list pages, and `?` lists them all. Each one appears only for people who can open that section, and none of them fire while you type in a field.
 - The admin search (⌘K) now lists the last five pages, records, users and categories you opened, and has an Actions group: New page, New for each content type, New user, Upload media and Switch light or dark mode. Each action appears only for people allowed to do it, and the recent list is cleared when you log out.
 - Deleting a block, a menu item or a custom menu no longer asks for confirmation. It happens straight away and the message that confirms it has an Undo button that puts it back where it was. Nothing is stored until you save, as before.
+- Drop files anywhere in the admin to upload them: a "Drop to upload" panel appears while you drag, and the files go to the media library with the usual size limits and duplicate check. Drops onto an upload field or a text editor, or while a dialog is open, are left to those as before.
 
 ## v0.9.6 — 2026-11-27
 
