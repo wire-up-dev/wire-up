@@ -127,6 +127,7 @@
         <flux:navbar scrollable class="hidden w-full md:flex">
             @yield('header-content')
             <flux:spacer />
+            <livewire:admin.editing-presence />
             <flux:modal.trigger name="admin-search" shortcut="cmd.k">
                 <flux:input
                     as="button"

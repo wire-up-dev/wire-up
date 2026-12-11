@@ -13,6 +13,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - The admin search (⌘K) now lists the last five pages, records, users and categories you opened, and has an Actions group: New page, New for each content type, New user, Upload media and Switch light or dark mode. Each action appears only for people allowed to do it, and the recent list is cleared when you log out.
 - Deleting a block, a menu item or a custom menu no longer asks for confirmation. It happens straight away and the message that confirms it has an Undo button that puts it back where it was. Nothing is stored until you save, as before.
 - Drop files anywhere in the admin to upload them: a "Drop to upload" panel appears while you drag, and the files go to the media library with the usual size limits and duplicate check. Drops onto an upload field or a text editor, or while a dialog is open, are left to those as before.
+- The admin header shows who else has the same page, record, user or category open, as small avatars next to search ("Ada is also editing"). It updates every 20 seconds and drops people who leave or close the tab. Developers stay hidden from other roles.
 
 ## v0.9.6 — 2026-11-27
 
