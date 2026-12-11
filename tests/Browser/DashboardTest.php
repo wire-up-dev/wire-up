@@ -16,6 +16,32 @@ it('renders the dashboard islands without javascript errors', function (): void 
         ->assertSee('New this period');
 });
 
+it('counts stat numbers up from zero, keeping their prefix, suffix and decimals', function (): void {
+    $this->actingAsAdmin();
+
+    $page = visit(route('admin.dashboard'));
+
+    $page->assertSee('Published items')
+        ->script("document.body.insertAdjacentHTML('beforeend', '<span id=\"count-probe\" x-data=\"countUp\">$1,234.50 total</span>'); void 0");
+
+    $page->assertScript("document.getElementById('count-probe').textContent !== '$1,234.50 total'", true)
+        ->wait(1)
+        ->assertScript("document.getElementById('count-probe').textContent", '$1,234.50 total')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows stat numbers straight away when motion is reduced', function (): void {
+    $this->actingAsAdmin();
+
+    $page = visit(route('admin.dashboard'));
+
+    $page->assertSee('Published items')
+        ->script("window.matchMedia = (query) => ({ matches: query.includes('reduce') }); document.body.insertAdjacentHTML('beforeend', '<span id=\"count-probe\" x-data=\"countUp\">2.5 MB</span>'); void 0");
+
+    $page->assertScript("document.getElementById('count-probe').textContent", '2.5 MB')
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps dark mode colours steady while moving to another admin screen', function (): void {
     $this->actingAs(User::factory()->owner()->create(['active' => true, 'metadata' => ['appearance' => 'dark']]));
 

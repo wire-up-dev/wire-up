@@ -7,7 +7,9 @@ use App\Enums\BlockType;
 use App\Enums\ContentStatus;
 use App\Models\Activity;
 use App\Models\Block;
+use App\Models\Media;
 use App\Models\Page;
+use App\Models\PageView;
 use App\Models\Record;
 use App\Models\RecordType;
 use App\Models\Role;
@@ -110,6 +112,35 @@ it('shows content breakdown and recent activity', function (): void {
         ->assertSee('Products')
         ->assertSee('Live Widget')
         ->assertSee('Published items');
+});
+
+it('draws the last seven days under each stat, with empty days as zero', function (): void {
+    $this->travelTo(now()->setDate(2026, 12, 11)->setTime(12, 0));
+    Page::factory()->create(['status' => ContentStatus::PUBLISHED, 'published_at' => now()->subDays(2)]);
+    Page::factory()->create(['status' => ContentStatus::PUBLISHED, 'published_at' => now()->subDays(7)]);
+    Page::factory()->create(['status' => ContentStatus::DRAFT, 'published_at' => now()->subDay()]);
+    Record::factory()->create(['status' => ContentStatus::PUBLISHED, 'published_at' => now()->subHour()]);
+    Submission::factory()->count(2)->create(['created_at' => now()->subDays(6)->startOfDay()]);
+    Submission::factory()->create(['created_at' => now()->subDays(7)->endOfDay()]);
+    Media::factory()->create(['created_at' => now()->subDay()]);
+    PageView::factory()->create(['day' => '2026-12-08', 'views' => 12]);
+    PageView::factory()->create(['day' => '2026-12-01', 'views' => 40]);
+
+    $this->actingAsAdmin();
+
+    $trends = Livewire::test('pages::admin.dashboard')
+        ->assertSeeHtml('data-sparkline')
+        ->instance()->trends;
+
+    $days = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
+    $series = fn (array $values): array => array_map(fn (string $date, int $value): array => ['date' => $date, 'value' => $value], $days, $values);
+
+    expect($trends)->toBe([
+        'published' => $series([0, 0, 0, 0, 1, 0, 1]),
+        'messages' => $series([2, 0, 0, 0, 0, 0, 0]),
+        'media' => $series([0, 0, 0, 0, 0, 1, 0]),
+        'views' => $series([0, 0, 0, 12, 0, 0, 0]),
+    ]);
 });
 
 it('shows unread message count and latest messages', function (): void {

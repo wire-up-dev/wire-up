@@ -11,13 +11,31 @@ use App\Models\Order;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
-use Illuminate\Support\Collection;
 
 final readonly class SiteActivity
 {
     private const int LIST_SIZE = 8;
 
     public function __construct(private ShopService $shop) {}
+
+    /**
+     * @param  iterable<array{0: CarbonInterface|null, 1: int|float}>  $moments
+     * @return list<array{date: string, value: int|float}>
+     */
+    public static function series(CarbonInterface $from, CarbonInterface $until, iterable $moments): array
+    {
+        $totals = [];
+
+        foreach ($moments as [$moment, $amount]) {
+            $day = (string) $moment?->toDateString();
+            $totals[$day] = ($totals[$day] ?? 0) + $amount;
+        }
+
+        return array_map(
+            fn (CarbonInterface $day): array => ['date' => $day->toDateString(), 'value' => $totals[$day->toDateString()] ?? 0],
+            CarbonPeriod::create($from->toDateString(), $until->toDateString())->toArray(),
+        );
+    }
 
     /**
      * @return array{
@@ -47,7 +65,7 @@ final readonly class SiteActivity
 
             $sections['members'] = [
                 'total' => $joined->count(),
-                'series' => $this->series($from, $until, $joined->map(fn (CarbonInterface $at): array => [$at, 1])),
+                'series' => self::series($from, $until, $joined->map(fn (CarbonInterface $at): array => [$at, 1])),
             ];
         }
 
@@ -68,7 +86,7 @@ final readonly class SiteActivity
         return [
             'total' => $rows->count(),
             'cancelled' => $rows->where('status', BookingStatus::CANCELLED)->count(),
-            'series' => $this->series($from, $until, $rows->map(fn (Booking $booking): array => [$booking->created_at, 1])),
+            'series' => self::series($from, $until, $rows->map(fn (Booking $booking): array => [$booking->created_at, 1])),
             'byService' => $rows->countBy('service_name')
                 ->map(fn (int $count, string $name): array => ['name' => $name, 'count' => $count])
                 ->sortBy([['count', 'desc'], ['name', 'asc']])
@@ -95,22 +113,7 @@ final readonly class SiteActivity
         return [
             'total' => $rows->count(),
             'revenue' => $this->shop->formatMinor((int) $rows->sum(fn (Order $order): int => $order->total_amount - $order->refunded_amount), $currency),
-            'series' => $this->series($from, $until, $rows->map(fn (Order $order): array => [$order->paid_at, ($order->total_amount - $order->refunded_amount) / $unit])),
+            'series' => self::series($from, $until, $rows->map(fn (Order $order): array => [$order->paid_at, ($order->total_amount - $order->refunded_amount) / $unit])),
         ];
-    }
-
-    /**
-     * @param  Collection<int, array{0: CarbonInterface|null, 1: int|float}>  $moments
-     * @return list<array{date: string, value: int|float}>
-     */
-    private function series(CarbonInterface $from, CarbonInterface $until, Collection $moments): array
-    {
-        $totals = $moments->groupBy(fn (array $moment): string => (string) $moment[0]?->toDateString())
-            ->map(fn (Collection $group): int|float => $group->sum(fn (array $moment): int|float => $moment[1]));
-
-        return array_map(
-            fn (CarbonInterface $day): array => ['date' => $day->toDateString(), 'value' => $totals->get($day->toDateString(), 0)],
-            CarbonPeriod::create($from->toDateString(), $until->toDateString())->toArray(),
-        );
     }
 }

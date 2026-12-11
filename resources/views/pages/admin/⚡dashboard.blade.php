@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\Media;
 use App\Models\Order;
 use App\Models\Page;
+use App\Models\PageView;
 use App\Models\Record;
 use App\Models\RecordType;
 use App\Models\Role;
@@ -17,6 +18,7 @@ use App\Models\Submission;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\SettingsService;
+use App\Services\SiteActivity;
 use App\Services\StripeService;
 use App\Services\SystemHealth;
 use App\Services\VisitorCounter;
@@ -196,6 +198,28 @@ return new class extends Component
     public function visitorsOnline(): int
     {
         return VisitorCounter::current()->onlineNow();
+    }
+
+    /**
+     * @return array{published: list<array{date: string, value: int|float}>, messages: list<array{date: string, value: int|float}>, media: list<array{date: string, value: int|float}>, views: list<array{date: string, value: int|float}>}
+     */
+    #[Computed]
+    public function trends(): array
+    {
+        $from = now()->subDays(6)->startOfDay();
+        $until = now()->endOfDay();
+        $once = fn (?CarbonInterface $moment): array => [$moment, 1];
+
+        $published = Page::query()->published()->where('published_at', '>=', $from)->pluck('published_at')
+            ->merge(Record::query()->published()->where('published_at', '>=', $from)->pluck('published_at'))
+            ->map($once);
+
+        return [
+            'published' => SiteActivity::series($from, $until, $published),
+            'messages' => SiteActivity::series($from, $until, Submission::query()->where('created_at', '>=', $from)->pluck('created_at')->map($once)),
+            'media' => SiteActivity::series($from, $until, Media::query()->where('created_at', '>=', $from)->pluck('created_at')->map($once)),
+            'views' => SiteActivity::series($from, $until, PageView::query()->where('day', '>=', $from->toDateString())->get(['day', 'views'])->map(fn (PageView $row): array => [$row->day, $row->views])),
+        ];
     }
 
     /**
@@ -396,7 +420,8 @@ return new class extends Component
         @php($showsUnreadMessages = $this->showsInbox && auth()->user()?->can('inbox.view'))
         <div @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-4' => $showsUnreadMessages, 'xl:grid-cols-3' => ! $showsUnreadMessages])>
             @php($media = $this->mediaStats())
-            <flux:card class="flex items-center gap-4">
+            @php($trends = $this->trends())
+            <flux:card class="relative flex items-center gap-4 overflow-hidden pb-10">
                 <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
                     <flux:icon name="document-check" class="size-6" />
                 </div>
@@ -404,14 +429,16 @@ return new class extends Component
                     <flux:heading
                         size="xl"
                         class="tabular-nums"
+                        x-data="countUp"
                     >{{ number_format($this->publishedContentCount) }}</flux:heading>
                     <flux:subheading>{{ __('Published items') }}</flux:subheading>
                 </div>
+                <x-admin.sparkline :points="$trends['published']" :label="__('Published')" />
             </flux:card>
 
             @if ($showsUnreadMessages)
                 <a href="{{ route('admin.inbox-index') }}" wire:navigate class="block">
-                    <flux:card class="flex h-full items-center gap-4 transition hover:shadow-md">
+                    <flux:card class="relative flex h-full items-center gap-4 overflow-hidden pb-10 transition hover:shadow-md">
                         <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                             <flux:icon name="envelope" class="size-6" />
                         </div>
@@ -419,14 +446,20 @@ return new class extends Component
                             <flux:heading
                                 size="xl"
                                 class="tabular-nums"
+                                x-data="countUp"
                             >{{ number_format($this->unreadMessages) }}</flux:heading>
                             <flux:subheading>{{ __('Unread messages') }}</flux:subheading>
                         </div>
+                        <x-admin.sparkline
+                            :points="$trends['messages']"
+                            :label="__('Messages received')"
+                            tone="amber"
+                        />
                     </flux:card>
                 </a>
             @endif
 
-            <flux:card class="flex items-center gap-4">
+            <flux:card class="relative flex items-center gap-4 overflow-hidden pb-10">
                 <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
                     <flux:icon name="photo" class="size-6" />
                 </div>
@@ -434,12 +467,14 @@ return new class extends Component
                     <flux:heading
                         size="xl"
                         class="tabular-nums"
+                        x-data="countUp"
                     >{{ \Illuminate\Support\Number::fileSize($media['bytes'], precision: 1) }}</flux:heading>
                     <flux:subheading>{{ trans_choice(':count file|:count files', $media['count'], ['count' => number_format($media['count'])]) }}</flux:subheading>
                 </div>
+                <x-admin.sparkline :points="$trends['media']" :label="__('Uploads')" tone="violet" />
             </flux:card>
 
-            <flux:card class="flex items-center gap-4">
+            <flux:card class="relative flex items-center gap-4 overflow-hidden pb-10">
                 <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <flux:icon name="users" class="size-6" />
                 </div>
@@ -447,9 +482,11 @@ return new class extends Component
                     <flux:heading
                         size="xl"
                         class="tabular-nums"
+                        x-data="countUp"
                     >{{ number_format($this->onlineUsers->count() + $this->visitorsOnline) }}</flux:heading>
                     <flux:subheading>{{ __('Online now') }}</flux:subheading>
                 </div>
+                <x-admin.sparkline :points="$trends['views']" :label="__('Page views')" tone="emerald" />
             </flux:card>
         </div>
     @endisland
