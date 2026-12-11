@@ -498,7 +498,9 @@ return new class extends Component
     /** @param array<int, array<string, mixed>> $metadata */
     public function save(array $metadata, StoreMediaFileAction $action): void
     {
-        $maxKilobytes = UploadLimit::enforcedKilobytes($this->uploadCapKilobytes());
+        if ($this->files === []) {
+            return;
+        }
 
         $acceptedTypes = match (true) {
             $this->type instanceof MediaType => [$this->type],
@@ -511,7 +513,11 @@ return new class extends Component
             ->unique()
             ->implode(',');
 
-        $rules = ['files.*' => ['max:'.$maxKilobytes, 'mimetypes:'.$acceptedMimeTypes]];
+        $rules = collect($this->files)
+            ->mapWithKeys(fn (TemporaryUploadedFile $file, int $index): array => [
+                "files.$index" => ['max:'.UploadLimit::enforcedKilobytes($this->fileCapKilobytes($file)), 'mimetypes:'.$acceptedMimeTypes],
+            ])
+            ->all();
 
         $validatedFiles = [];
 
@@ -571,11 +577,25 @@ return new class extends Component
         return "style=\"top: {$top}px; z-index: {$index}; transform: rotate({$rotation}deg )\";\"";
     }
 
+    public function acceptsVideo(): bool
+    {
+        if ($this->type instanceof MediaType) {
+            return $this->type === MediaType::VIDEO;
+        }
+
+        return $this->allowedTypes === [] || in_array(MediaType::VIDEO->value, $this->allowedTypes, true);
+    }
+
     private function uploadCapKilobytes(): int
     {
-        $allowsVideo = $this->type === MediaType::VIDEO || in_array(MediaType::VIDEO->value, $this->allowedTypes, true);
+        return $this->acceptsVideo() ? UploadLimit::VIDEO_MAX_KILOBYTES : UploadLimit::IMAGE_MAX_KILOBYTES;
+    }
 
-        return $allowsVideo ? UploadLimit::VIDEO_MAX_KILOBYTES : UploadLimit::IMAGE_MAX_KILOBYTES;
+    private function fileCapKilobytes(TemporaryUploadedFile $file): int
+    {
+        $isVideo = in_array($file->getMimeType(), MediaType::VIDEO->allowedMimeTypes(), true);
+
+        return $isVideo && $this->acceptsVideo() ? UploadLimit::VIDEO_MAX_KILOBYTES : UploadLimit::IMAGE_MAX_KILOBYTES;
     }
 
     /**
@@ -811,7 +831,7 @@ return new class extends Component
                 </div>
 
                 <div @class(['hidden' => $pexelsMode]) data-max-upload-kilobytes="{{ $this->maxUploadKilobytes() }}">
-                    @php($acceptsVideo = $type === MediaType::VIDEO || in_array(MediaType::VIDEO->value, $allowedTypes, true))
+                    @php($acceptsVideo = $this->acceptsVideo())
                     @php($imageLimit = Number::fileSize($this->maxImageKilobytes() * 1024, precision: 0))
                     @php($videoLimit = Number::fileSize($this->maxVideoKilobytes() * 1024, precision: 0))
                     <flux:file-upload multiple>

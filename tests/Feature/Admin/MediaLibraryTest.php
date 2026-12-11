@@ -540,6 +540,30 @@ it('tells the browser the upload limit that applies to the library', function ()
         ->assertSeeHtml('data-max-upload-kilobytes="'.$videoLimit.'"');
 });
 
+it('treats a library open to every media type as accepting video', function (): void {
+    $imageLimit = Number::fileSize(UploadLimit::cappedKilobytes(UploadLimit::IMAGE_MAX_KILOBYTES) * 1024, precision: 0);
+    $videoLimit = Number::fileSize(UploadLimit::cappedKilobytes(UploadLimit::VIDEO_MAX_KILOBYTES) * 1024, precision: 0);
+
+    Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'media-gallery', type: null, max: 50, media: null)
+        ->assertSeeHtml('data-max-upload-kilobytes="'.UploadLimit::cappedKilobytes(UploadLimit::VIDEO_MAX_KILOBYTES).'"')
+        ->assertSee("Images up to {$imageLimit}, videos up to {$videoLimit}")
+        ->assertDontSee('JPG, PNG, GIF up to');
+});
+
+it('allows large videos but caps images when every media type is accepted', function (): void {
+    $video = UploadedFile::fake()->create('clip.mp4', 50000, 'video/mp4');
+    $image = UploadedFile::fake()->image('poster.jpg')->size(UploadLimit::IMAGE_MAX_KILOBYTES + 1024);
+
+    Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'media-gallery', type: null, max: 50, media: null)
+        ->set('files', [$video, $image])
+        ->call('save', [[], ['width' => 800, 'height' => 600]]);
+
+    $this->assertDatabaseHas('media', ['type' => MediaType::VIDEO->value, 'mime_type' => 'video/mp4']);
+    $this->assertDatabaseMissing('media', ['type' => MediaType::IMAGE->value]);
+});
+
 it('explains why an oversized file was not uploaded', function (): void {
     $limit = Number::fileSize(UploadLimit::cappedKilobytes(UploadLimit::IMAGE_MAX_KILOBYTES) * 1024, precision: 0);
 
