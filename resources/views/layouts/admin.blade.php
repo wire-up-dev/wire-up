@@ -246,6 +246,8 @@
         <livewire:admin.search />
     @endpersist
 
+    <x-admin.keyboard-shortcuts />
+
     @fluxScripts
 </body>
 </html>

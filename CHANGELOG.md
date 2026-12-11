@@ -9,6 +9,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Page transitions: a new switch on the Design settings fades between pages as visitors browse, while the header stays still. It's off by default, visitors who prefer reduced motion never see it, and the update-design MCP tool can turn it on.
 - The activity log, error log, webhooks, backups, content types and media library show a small illustration and a line about what will appear there when they're empty, instead of a single line of grey text.
 - The Google Analytics integration has a Test button, like the other integrations. It runs a one-day report with the property ID and service account key, typed or saved, and says whether Google answered or why it refused.
+- Keyboard shortcuts in the admin: `g` then a letter jumps to a section (`g p` for Pages, `g s` for Settings, `g m` for the media library), `/` opens search, `n` opens the Add dialog on list pages, and `?` lists them all. Each one appears only for people who can open that section, and none of them fire while you type in a field.
 
 ## v0.9.6 — 2026-11-27
 

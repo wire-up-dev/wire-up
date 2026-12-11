@@ -7,6 +7,7 @@ import editorSource from "./admin/editor-source";
 import mediaLibrary from "./admin/media-library";
 import mediaCropper from "./admin/media-cropper";
 import bulkSelection from "./admin/bulk-selection";
+import adminShortcuts from "./admin/shortcuts";
 
 import.meta.glob(["../images/**/*"], {
     eager: true,
@@ -23,6 +24,7 @@ const registerAdminAlpineData = () => {
     Alpine.data("mediaLibrary", mediaLibrary);
     Alpine.data("mediaCropper", mediaCropper);
     Alpine.data("bulkSelection", bulkSelection);
+    Alpine.data("adminShortcuts", adminShortcuts);
 };
 
 if (window.Alpine) {
