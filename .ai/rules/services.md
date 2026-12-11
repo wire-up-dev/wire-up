@@ -19,3 +19,8 @@ So a normal export/import cycle silently destroys the target's mail credentials,
 Before importing into a live site, either write the secrets down to re-enter afterwards, or export with `--with-secrets` and treat the bundle as a credential file that must not leave the machine. `--dry-run` reports what the bundle holds without writing.
 
 Note `google_analytics_id` (the public measurement id) is deliberately NOT secret and does travel; it is the GA credentials and property id that do not.
+
+## The visitor stats endpoint runs without a session on purpose
+`POST /pan/events` (VisitorStatsController) is registered in bootstrap/app.php next to the Stripe webhook, outside the `web` group. Inside `web`, every beacon would start a session: a Set-Cookie on a feature that promises no cookies, and an extra guest row in `sessions`, which VisitorCounter::onlineNow() counts as a visitor.
+
+Without a session the endpoint cannot see who is signed in, so staff and impersonated visits are filtered where the page is rendered: `<x-site.head stats>` only emits `<meta name="wire-stats">` for guests and members, and resources/js/pan.js does nothing without that tag. The guest page cache never stores a signed-in response, so a cached page can't carry a staff member's markup. Do not move the route into `web` to "check the user properly".

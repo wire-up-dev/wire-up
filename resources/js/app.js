@@ -1,5 +1,6 @@
 import "./passkeys";
 import "./consent";
+import "./pan";
 
 import.meta.glob(["../images/**/*"], {
     eager: true,

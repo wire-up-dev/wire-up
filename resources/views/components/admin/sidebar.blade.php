@@ -18,7 +18,13 @@
             wire:navigate.hover
         >
             {{ __('Dashboard') }}</flux:sidebar.item>
-        <livewire:admin.sidebar-analytics />
+        <flux:sidebar.item
+            icon="chart-bar"
+            :href="route('admin.analytics')"
+            :current="request()->routeIs('admin.analytics')"
+            wire:navigate.hover
+        >
+            {{ __('Analytics') }}</flux:sidebar.item>
         @can('inbox.view')
             @if (\App\Models\Submission::inboxInUse())
                 @php($unreadSubmissions = \App\Models\Submission::unreadCount())

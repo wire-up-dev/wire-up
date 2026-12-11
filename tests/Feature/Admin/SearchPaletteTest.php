@@ -167,12 +167,7 @@ it('forgets the term once the palette closes', function (): void {
     expect(array_column($component->get('groups'), 'heading'))->toBe(['Actions', 'Go to']);
 });
 
-it('only offers analytics once reports are configured', function (): void {
-    expect(labelsUnder(palette()->get('groups'), 'Go to'))->not->toContain('Analytics');
-
-    config()->set('services.google_analytics.property_id', '123456');
-    config()->set('services.google_analytics.credentials', ['type' => 'service_account']);
-
+it('offers analytics without google analytics connected', function (): void {
     expect(labelsUnder(palette()->get('groups'), 'Go to'))->toContain('Analytics');
 });
 

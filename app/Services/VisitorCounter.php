@@ -15,7 +15,7 @@ final class VisitorCounter
         'bot', 'crawler', 'spider', 'slurp', 'headless', 'monitor', 'uptime',
         'preview', 'fetcher', 'scraper', 'archiver', 'validator', 'lighthouse',
         'curl', 'wget', 'httpie', 'python', 'java/', 'go-http-client', 'okhttp',
-        'axios', 'guzzle', 'libwww', 'phantomjs', 'puppeteer', 'playwright',
+        'axios', 'guzzle', 'libwww', 'reqwest', 'phantomjs', 'puppeteer', 'playwright',
         'facebookexternalhit', 'embedly', 'whatsapp', 'telegram',
     ];
 

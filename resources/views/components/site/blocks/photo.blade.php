@@ -54,6 +54,7 @@
                 @if ($linkUrl)
                     <a
                         href="{{ $linkUrl }}"
+                        data-pan="{{ \App\Services\VisitorStats::elementName($alt ?: 'photo') }}"
                         @if ($newTab) target="_blank" rel="noopener noreferrer" @endif
                         class="block"
                     >

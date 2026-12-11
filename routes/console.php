@@ -12,8 +12,10 @@ use App\Console\Commands\ReconcileOrdersCommand;
 use App\Console\Commands\SendBookingRemindersCommand;
 use App\Models\Activity;
 use App\Models\Booking;
+use App\Models\ElementStat;
 use App\Models\ErrorLog;
 use App\Models\NotFoundPath;
+use App\Models\PageView;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
@@ -49,7 +51,7 @@ Schedule::command(PruneAbandonedOrdersCommand::class)
     ->dailyAt("00:{$minute}")
     ->withoutOverlapping(120);
 
-Schedule::command('model:prune', ['--model' => [NotFoundPath::class, Activity::class, ErrorLog::class, Booking::class]])
+Schedule::command('model:prune', ['--model' => [NotFoundPath::class, Activity::class, ErrorLog::class, Booking::class, PageView::class, ElementStat::class]])
     ->dailyAt("00:{$minute}")
     ->withoutOverlapping(120);
 

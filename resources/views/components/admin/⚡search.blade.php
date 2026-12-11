@@ -10,7 +10,6 @@ use App\Models\RecordType;
 use App\Models\Submission;
 use App\Models\User;
 use App\Services\BookingService;
-use App\Services\GoogleAnalyticsDataService;
 use App\Services\RecentlyVisited;
 use App\Services\UserGuard;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -323,13 +322,9 @@ return new class extends Component
             ? [['label' => __('Inbox'), 'description' => '', 'icon' => 'inbox', 'keywords' => 'messages contact form submissions enquiries', 'url' => route('admin.inbox-index'), 'can' => 'inbox.view']]
             : [];
 
-        $analytics = resolve(GoogleAnalyticsDataService::class)->configured()
-            ? [['label' => __('Analytics'), 'description' => '', 'icon' => 'chart-pie', 'keywords' => 'stats reports visitors traffic', 'url' => route('admin.analytics'), 'can' => null]]
-            : [];
-
         return [
             ['label' => __('Dashboard'), 'description' => '', 'icon' => 'home', 'keywords' => 'home overview start', 'url' => route('admin.dashboard'), 'can' => null],
-            ...$analytics,
+            ['label' => __('Analytics'), 'description' => '', 'icon' => 'chart-pie', 'keywords' => 'stats reports visitors traffic clicks', 'url' => route('admin.analytics'), 'can' => null],
             ['label' => __('Pages'), 'description' => __('Content'), 'icon' => 'document', 'keywords' => 'content blocks', 'url' => route('admin.pages-index'), 'can' => 'pages.view'],
             ...$recordTypes,
             ['label' => __('Categories'), 'description' => __('Content'), 'icon' => 'tag', 'keywords' => 'taxonomy grouping tags', 'url' => route('admin.categories-index'), 'can' => 'categories.view'],

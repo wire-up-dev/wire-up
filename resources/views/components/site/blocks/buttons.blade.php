@@ -39,6 +39,7 @@
                 @foreach ($buttons as $button)
                     <a
                         href="{{ $button['url'] }}"
+                        data-pan="{{ \App\Services\VisitorStats::elementName($button['text']) }}"
                         @if ($button['newTab']) target="_blank" rel="noopener noreferrer" @endif
                         class="wire-btn inline-flex items-center justify-center rounded-(--wire-btn-radius) px-6 py-3 text-base font-medium transition hover:opacity-90 {{ $variantClass($button['variant']) }}"
                     >{{ $button['text'] }}</a>

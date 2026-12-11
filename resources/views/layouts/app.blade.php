@@ -36,6 +36,7 @@
         :title="isset($title) ? $title : null"
         :description="isset($description) ? $description : null"
         :page="$page ?? null"
+        stats
     />
     <body
         @class([

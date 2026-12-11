@@ -5,7 +5,7 @@
 
     $destinations = [
         ['d', route('admin.dashboard'), __('Go to the dashboard'), true],
-        ['a', route('admin.analytics'), __('Go to Analytics'), resolve(\App\Services\GoogleAnalyticsDataService::class)->configured()],
+        ['a', route('admin.analytics'), __('Go to Analytics'), true],
         ['i', route('admin.inbox-index'), __('Go to the inbox'), $user?->can('inbox.view') && \App\Models\Submission::inboxInUse()],
         ['p', route('admin.pages-index'), __('Go to Pages'), $user?->can('pages.view')],
         ['u', route('admin.users-index'), __('Go to Users'), $user?->can('users.view')],

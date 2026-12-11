@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'page' => null, 'siteCustomCss' => true])
+@props(['title' => null, 'description' => null, 'page' => null, 'siteCustomCss' => true, 'stats' => false])
 
 @php
     $site = \App\Services\SettingsService::current();
@@ -31,6 +31,9 @@
         />
     @endif
     <meta name="apple-mobile-web-app-title" content="{{ $siteName }}" />
+    @if ($stats && ! auth()->user()?->canAccessAdmin() && ! \App\Services\Impersonation::active())
+        <meta name="wire-stats" content="on" />
+    @endif
 
     @vite(['resources/css/site.css', 'resources/js/app.js'])
 

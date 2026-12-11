@@ -103,6 +103,7 @@
                         @if ($plan['cta']['enabled'] && $plan['cta']['text'] !== '' && $plan['cta']['url'] !== null)
                             <a
                                 href="{{ $plan['cta']['url'] }}"
+                                data-pan="{{ \App\Services\VisitorStats::elementName($plan['name'].' '.$plan['cta']['text']) }}"
                                 @if ($plan['cta']['newTab']) target="_blank" rel="noopener noreferrer" @endif
                                 class="wire-btn mt-auto inline-flex items-center justify-center rounded-(--wire-btn-radius) px-6 py-3 text-base font-medium transition hover:opacity-90"
                                 style="background-color:{{ $plan['cta']['bg'] }};color:{{ $plan['cta']['fg'] }};--wire-btn-border:var(--wire-primary-border)"

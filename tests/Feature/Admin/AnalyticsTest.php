@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\OrderStatus;
+use App\Models\Booking;
+use App\Models\ElementStat;
+use App\Models\Order;
+use App\Models\PageView;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -41,10 +47,70 @@ function analyticsReportRow(array $dimensions, array $metrics): array
     ];
 }
 
-it('returns not found when analytics reports are not configured', function (): void {
+function googleReport(): string
+{
+    $component = Livewire::test('pages::admin.analytics')->update(calls: [[
+        'method' => '__lazyLoadIsland',
+        'params' => [],
+        'path' => '',
+        'metadata' => ['island' => ['name' => 'google', 'mode' => 'morph']],
+    ]]);
+
+    return implode('', $component->effects['islandFragments'] ?? []);
+}
+
+it('shows the built-in visitor stats when google analytics is not connected', function (): void {
+    PageView::factory()->create(['path' => '/pricing', 'views' => 7]);
+    ElementStat::factory()->create(['path' => '/pricing', 'name' => 'book-a-call', 'impressions' => 4, 'clicks' => 1]);
+    ElementStat::factory()->create(['path' => '/', 'name' => 'never_seen', 'impressions' => 0, 'clicks' => 0]);
+
     $this->actingAsAdmin()
         ->get(route('admin.analytics'))
-        ->assertNotFound();
+        ->assertOk()
+        ->assertSee('data-page-views', false)
+        ->assertSee('/pricing')
+        ->assertSeeInOrder(['Book a call', '25%', 'Never seen', '—'])
+        ->assertSee(__('Get more detail from Google Analytics'))
+        ->assertDontSee('data-google-loading', false);
+});
+
+it('offers to connect google only to people who can change settings', function (): void {
+    $this->actingAs(User::factory()->editor()->create(['active' => true]))
+        ->get(route('admin.analytics'))
+        ->assertOk()
+        ->assertSee(__('No page views in this period.'))
+        ->assertSee(__('No button clicks in this period.'))
+        ->assertDontSee(__('Get more detail from Google Analytics'));
+});
+
+it('shows bookings, revenue and new members for the period to people who may see them', function (): void {
+    Booking::factory()->create(['service_name' => 'Coaching session']);
+    Booking::factory()->create(['service_name' => 'Coaching session']);
+    Booking::factory()->cancelled()->create(['service_name' => 'Intro call']);
+    Booking::factory()->create(['service_name' => 'Old session', 'created_at' => now()->subDays(60)]);
+    Order::factory()->create(['status' => OrderStatus::PAID, 'currency' => 'USD', 'total_amount' => 4500, 'refunded_amount' => 500, 'paid_at' => now()]);
+    Order::factory()->create(['status' => OrderStatus::PENDING, 'currency' => 'USD', 'total_amount' => 9900]);
+    User::factory()->member()->count(2)->create();
+
+    $this->actingAsAdmin()
+        ->get(route('admin.analytics'))
+        ->assertOk()
+        ->assertSee('data-site-activity', false)
+        ->assertSeeInOrder(['data-site-activity', __('Bookings'), '1 cancelled', '$40.00', __('Revenue'), '1 order', '2', __('New members')])
+        ->assertSeeInOrder([__('Bookings by service'), 'Coaching session', '2', 'Intro call', '1'])
+        ->assertDontSee('Old session');
+
+    $this->actingAs(User::factory()->role(Role::factory()->create(['abilities' => ['pages.view'], 'bypass' => false]))->create(['active' => true]))
+        ->get(route('admin.analytics'))
+        ->assertOk()
+        ->assertDontSee('data-site-activity', false);
+});
+
+it('leaves out site activity sections that have no data yet', function (): void {
+    $this->actingAsAdmin()
+        ->get(route('admin.analytics'))
+        ->assertOk()
+        ->assertDontSee('data-site-activity', false);
 });
 
 it('redirects guests to the login screen', function (): void {
@@ -77,15 +143,11 @@ it('renders the report widgets from the google analytics data', function (): voi
     $this->actingAsAdmin()
         ->get(route('admin.analytics'))
         ->assertOk()
-        ->assertSeeLivewire('pages::admin.analytics')
-        ->assertSee('321')
-        ->assertSee('45')
-        ->assertSee('654')
-        ->assertSee('987')
-        ->assertSee('Netherlands')
-        ->assertSee('Romania')
-        ->assertSee('Pricing')
-        ->assertSee('/pricing');
+        ->assertSee('data-google-loading', false)
+        ->assertDontSee('data-page-views', false)
+        ->assertDontSee(__('Get more detail from Google Analytics'));
+
+    expect(googleReport())->toContain('321', '45', '654', '987', 'Netherlands', 'Romania', 'Pricing', '/pricing');
 });
 
 it('shows a friendly warning when google analytics does not respond', function (): void {
@@ -96,10 +158,9 @@ it('shows a friendly warning when google analytics does not respond', function (
         'analyticsdata.googleapis.com/*' => Http::response(['error' => 'forbidden'], 403),
     ]);
 
-    $this->actingAsAdmin()
-        ->get(route('admin.analytics'))
-        ->assertOk()
-        ->assertSee(__('Analytics unavailable'));
+    $this->actingAsAdmin();
+
+    expect(googleReport())->toContain(__('Analytics unavailable'));
 });
 
 it('shows the empty state when the period has no data', function (): void {
@@ -110,10 +171,9 @@ it('shows the empty state when the period has no data', function (): void {
         'analyticsdata.googleapis.com/*' => Http::response(['rows' => []]),
     ]);
 
-    $this->actingAsAdmin()
-        ->get(route('admin.analytics'))
-        ->assertOk()
-        ->assertSee(__('No data for this period.'));
+    $this->actingAsAdmin();
+
+    expect(googleReport())->toContain(__('No data for this period.'));
 });
 
 it('re-queries the reports when the date range changes', function (): void {
@@ -134,15 +194,9 @@ it('re-queries the reports when the date range changes', function (): void {
         && $request['dateRanges'] === [['startDate' => '2026-01-01', 'endDate' => '2026-01-05']]);
 });
 
-it('shows the analytics sidebar link only when reports are configured', function (): void {
+it('links to analytics from the sidebar with or without google', function (): void {
     $this->actingAsAdmin()
         ->get(route('admin.dashboard'))
-        ->assertOk()
-        ->assertDontSee('admin/analytics', false);
-
-    configureAnalyticsReports();
-
-    $this->get(route('admin.dashboard'))
         ->assertOk()
         ->assertSee('admin/analytics', false);
 });

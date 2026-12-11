@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\VisitorStatsController;
 use App\Http\Middleware\LocaleRedirect;
 use App\Http\Middleware\LogOutInactiveUsers;
 use App\Http\Middleware\OnlyAdmins;
@@ -30,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::prefix('admin')->name('admin.')
                 ->middleware(['web', OnlyAdmins::class, RequireTwoFactor::class])
                 ->group(base_path('routes/admin.php'));
+
+            Route::post('pan/events', VisitorStatsController::class)->middleware('throttle:120,1')->name('visitor-stats');
 
             Route::prefix('stripe')->name('cashier.')->group(function (): void {
                 Route::get('payment/{id}', [PaymentController::class, 'show'])->name('payment');
