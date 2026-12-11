@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\UpdateCategoryAction;
 use App\Models\Category;
+use App\Services\RecentlyVisited;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -28,6 +29,8 @@ return new class extends Component
     public function mount(Category $category): void
     {
         $this->authorize('categories.edit');
+
+        resolve(RecentlyVisited::class)->remember($category);
 
         $category->load('translations');
 

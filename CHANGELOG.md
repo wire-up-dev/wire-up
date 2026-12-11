@@ -10,6 +10,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - The activity log, error log, webhooks, backups, content types and media library show a small illustration and a line about what will appear there when they're empty, instead of a single line of grey text.
 - The Google Analytics integration has a Test button, like the other integrations. It runs a one-day report with the property ID and service account key, typed or saved, and says whether Google answered or why it refused.
 - Keyboard shortcuts in the admin: `g` then a letter jumps to a section (`g p` for Pages, `g s` for Settings, `g m` for the media library), `/` opens search, `n` opens the Add dialog on list pages, and `?` lists them all. Each one appears only for people who can open that section, and none of them fire while you type in a field.
+- The admin search (⌘K) now lists the last five pages, records, users and categories you opened, and has an Actions group: New page, New for each content type, New user, Upload media and Switch light or dark mode. Each action appears only for people allowed to do it, and the recent list is cleared when you log out.
 
 ## v0.9.6 — 2026-11-27
 

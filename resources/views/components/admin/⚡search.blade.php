@@ -11,8 +11,12 @@ use App\Models\Submission;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\GoogleAnalyticsDataService;
+use App\Services\RecentlyVisited;
+use App\Services\UserGuard;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -21,6 +25,8 @@ return new class extends Component
     private const int PER_GROUP = 5;
 
     public string $query = '';
+
+    public string $here = '';
 
     /**
      * @return array<int, array{heading: string, items: array<int, array{label: string, description: string, icon: string, url: string}>}>
@@ -31,20 +37,76 @@ return new class extends Component
         $term = mb_trim($this->query);
 
         $groups = [
+            ['heading' => __('Recent'), 'items' => $this->recent($term)],
             ['heading' => __('Pages'), 'items' => $this->pages($term)],
             ...$this->recordGroups($term),
             ['heading' => __('Categories'), 'items' => $this->categories($term)],
             ['heading' => __('Bookings'), 'items' => $this->bookings($term)],
             ['heading' => __('Users'), 'items' => $this->users($term)],
-            ['heading' => __('Go to'), 'items' => $this->destinations($term)],
+            ['heading' => __('Actions'), 'items' => $this->matching($this->actions(), $term)],
+            ['heading' => __('Go to'), 'items' => $this->matching($this->places(), $term)],
         ];
 
         return array_values(array_filter($groups, fn (array $group): bool => $group['items'] !== []));
     }
 
+    public function saveAppearance(string $appearance): void
+    {
+        validator(['appearance' => $appearance], ['appearance' => ['required', Rule::in(['light', 'dark'])]])->validate();
+
+        $user = auth()->user();
+
+        if ($user instanceof User) {
+            $user->update(['metadata' => [...$user->metadata ?? [], 'appearance' => $appearance]]);
+        }
+    }
+
     public function render(): View
     {
         return $this->view();
+    }
+
+    /**
+     * @return array<int, array{label: string, description: string, icon: string, url: string}>
+     */
+    private function recent(string $term): array
+    {
+        if ($term !== '') {
+            return [];
+        }
+
+        return collect(resolve(RecentlyVisited::class)->models((int) auth()->id()))
+            ->filter(fn (Page|Record|User|Category $model): bool => $this->canEdit($model))
+            ->map(fn (Page|Record|User|Category $model): array => $this->recentItem($model))
+            ->reject(fn (array $item): bool => parse_url($item['url'], PHP_URL_PATH) === $this->here)
+            ->take(self::PER_GROUP)
+            ->values()
+            ->all();
+    }
+
+    private function canEdit(Page|Record|User|Category $model): bool
+    {
+        $user = auth()->user();
+
+        return match (true) {
+            $model instanceof Page => (bool) $user?->can('pages.edit'),
+            $model instanceof Record => (bool) $user?->can("records.{$model->recordType->key}.edit"),
+            $model instanceof User => (bool) $user?->can('users.edit') && resolve(UserGuard::class)->canManage($user, $model),
+            default => (bool) $user?->can('categories.edit'),
+        };
+    }
+
+    /**
+     * @return array{label: string, description: string, icon: string, url: string}
+     */
+    private function recentItem(Page|Record|User|Category $model): array
+    {
+        return match (true) {
+            $model instanceof Page => ['label' => $model->title ?: __('Untitled'), 'description' => __('Page'), 'icon' => 'document', 'url' => route('admin.pages-edit', $model)],
+            $model instanceof Record => ['label' => $model->title ?: __('Untitled'), 'description' => Str::singular($model->recordType->name), 'icon' => 'rectangle-stack', 'url' => route('admin.records-edit', [$model->recordType, $model])],
+            $model instanceof User => ['label' => $model->name ?: $model->email, 'description' => __('User'), 'icon' => 'user', 'url' => route('admin.users-edit', $model)],
+            default => ['label' => $model->name ?: __('Untitled'), 'description' => __('Category'), 'icon' => 'tag', 'url' => route('admin.categories-edit', $model)],
+        };
     }
 
     /**
@@ -181,11 +243,12 @@ return new class extends Component
     }
 
     /**
+     * @param  array<int, array{label: string, description: string, icon: string, keywords: string, url: string, can: ?string}>  $places
      * @return array<int, array{label: string, description: string, icon: string, url: string}>
      */
-    private function destinations(string $term): array
+    private function matching(array $places, string $term): array
     {
-        return collect($this->places())
+        return collect($places)
             ->filter(fn (array $place): bool => $place['can'] === null || (bool) auth()->user()?->can($place['can']))
             ->filter(fn (array $place): bool => $term === '' || $this->matches($place, $term))
             ->map(fn (array $place): array => [
@@ -196,6 +259,31 @@ return new class extends Component
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<int, array{label: string, description: string, icon: string, keywords: string, url: string, can: ?string}>
+     */
+    private function actions(): array
+    {
+        $recordTypes = RecordType::ordered()
+            ->map(fn (RecordType $type): array => [
+                'label' => __('New :name', ['name' => Str::lower(Str::singular($type->name))]),
+                'description' => '',
+                'icon' => 'plus',
+                'keywords' => 'add create record',
+                'url' => route('admin.records-index', $type).'#add-new',
+                'can' => "records.{$type->key}.create",
+            ])
+            ->all();
+
+        return [
+            ['label' => __('New page'), 'description' => '', 'icon' => 'plus', 'keywords' => 'add create page', 'url' => route('admin.pages-index').'#add-new', 'can' => 'pages.create'],
+            ...$recordTypes,
+            ['label' => __('New user'), 'description' => '', 'icon' => 'user-plus', 'keywords' => 'add invite create user', 'url' => route('admin.users-index').'#add-new', 'can' => 'users.create'],
+            ['label' => __('Upload media'), 'description' => '', 'icon' => 'arrow-up-tray', 'keywords' => 'add image file photo media library', 'url' => '#media', 'can' => null],
+            ['label' => __('Switch light or dark mode'), 'description' => '', 'icon' => 'moon', 'keywords' => 'appearance theme dark light', 'url' => '#appearance', 'can' => null],
+        ];
     }
 
     /**
@@ -290,7 +378,7 @@ return new class extends Component
 };
 ?>
 
-<div>
+<div x-on:modal-show.document="$event.detail.name === 'admin-search' && $wire.set('here', location.pathname)">
     <flux:modal name="admin-search" variant="bare" class="w-full max-w-xl" x-on:close="$wire.set('query', '')">
         <flux:command filter="manual">
             <flux:command.input
@@ -316,7 +404,22 @@ return new class extends Component
                             data-url="{{ $item['url'] }}"
                             x-on:click="
                                 $flux.modal('admin-search').close();
-                                Livewire.navigate($el.dataset.url);
+                                if ($el.dataset.url === '#media') {
+                                    Livewire.dispatch('select-media', {
+                                        target: 'media-gallery',
+                                        type: null,
+                                        max: 50,
+                                        media: null,
+                                    });
+                                } else if ($el.dataset.url === '#appearance') {
+                                    const appearance = document.documentElement.classList.contains('dark')
+                                        ? 'light'
+                                        : 'dark';
+                                    $flux.appearance = appearance;
+                                    $wire.saveAppearance(appearance);
+                                } else {
+                                    Livewire.navigate($el.dataset.url);
+                                }
                             "
                         >
                             <span class="truncate">{{ $item['label'] }}</span>

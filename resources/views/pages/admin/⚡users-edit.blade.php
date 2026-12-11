@@ -8,6 +8,7 @@ use App\Actions\UpdateUserPasswordAction;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Impersonation;
+use App\Services\RecentlyVisited;
 use App\Services\UserGuard;
 use Flux\Flux;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -43,6 +44,8 @@ return new class extends Component
         $this->authorize('users.edit');
 
         abort_unless(resolve(UserGuard::class)->canManage(auth()->user(), $user), 403);
+
+        resolve(RecentlyVisited::class)->remember($user);
 
         $this->user = $user;
         $this->name = $user->name;

@@ -22,3 +22,18 @@ document.addEventListener("livewire:navigating", () => {
     });
     setTimeout(() => pauseTransitions.remove(), 3000);
 });
+
+document.addEventListener("livewire:navigated", () => {
+    if (window.location.hash !== "#add-new") {
+        return;
+    }
+
+    history.replaceState(
+        history.state,
+        "",
+        window.location.pathname + window.location.search,
+    );
+    document.dispatchEvent(
+        new CustomEvent("modal-show", { detail: { name: "add-new" } }),
+    );
+});

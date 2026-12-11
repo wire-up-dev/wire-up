@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\Record;
 use App\Models\RecordType;
 use App\Services\ContentRules;
+use App\Services\RecentlyVisited;
 use App\Services\SettingsService;
 use App\Traits\HasBlockBuilder;
 use App\Traits\HasContentEditor;
@@ -97,6 +98,8 @@ return new class extends Component
         $this->authorize('records.'.$recordType->key.'.edit');
 
         abort_unless($record->record_type_id === $recordType->id, 404);
+
+        resolve(RecentlyVisited::class)->remember($record);
 
         $record->load('translations', 'media', 'blocks', 'slugs', 'categories');
 

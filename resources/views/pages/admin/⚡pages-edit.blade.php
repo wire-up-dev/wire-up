@@ -5,6 +5,7 @@ use App\Actions\UpdatePageAction;
 use App\Models\Media;
 use App\Models\Page;
 use App\Services\ContentRules;
+use App\Services\RecentlyVisited;
 use App\Services\SettingsService;
 use App\Traits\HasBlockBuilder;
 use App\Traits\HasContentEditor;
@@ -73,6 +74,8 @@ return new class extends Component
     public function mount(Page $page): void
     {
         $this->authorize('pages.edit');
+
+        resolve(RecentlyVisited::class)->remember($page);
 
         $page->load('translations', 'media', 'blocks', 'categories');
         $this->page = $page;
