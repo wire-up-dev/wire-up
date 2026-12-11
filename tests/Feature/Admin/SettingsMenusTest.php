@@ -293,7 +293,7 @@ it('requires a name for a custom menu', function (): void {
         ->assertSee('Give this menu a name.');
 });
 
-it('deletes a custom menu once confirmed but leaves built-ins intact', function (): void {
+it('deletes a custom menu straight away, offers to undo it and leaves built-ins intact', function (): void {
     $this->actingAsAdmin();
 
     $component = Livewire::test('pages::admin.settings-menus')
@@ -302,47 +302,73 @@ it('deletes a custom menu once confirmed but leaves built-ins intact', function 
 
     $key = $component->get('menus')[2]['key'];
 
-    $component->call('confirmRemoveMenu', $key)
-        ->assertSet('showRemoveMenuModal', true)
-        ->call('removeMenuConfirmed')
-        ->assertSet('showRemoveMenuModal', false);
+    $component->call('removeMenu', $key)
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === '"Temporary" deleted.'
+            && $params['action']['event'] === 'undo-remove-menu');
 
     expect(collect($component->get('menus'))->pluck('key')->all())->toBe(['header', 'footer']);
+
+    $component->dispatch('undo-remove-menu', key: $key);
+
+    expect(collect($component->get('menus'))->pluck('key')->all())->toBe(['header', 'footer', $key])
+        ->and($component->get('menus')[2]['name'])->toBe('Temporary');
+
+    $component->call('undoRemoveMenu', $key)
+        ->call('addMenu');
+
+    $unnamed = $component->get('menus')[3]['key'];
+
+    $component->call('removeMenu', $unnamed)
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === 'Menu deleted.');
+
+    expect($component->get('menus'))->toHaveCount(3);
 });
 
 it('ignores a request to delete a built-in menu', function (): void {
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.settings-menus')
-        ->call('confirmRemoveMenu', 'header')
-        ->assertSet('showRemoveMenuModal', false);
+    $component = Livewire::test('pages::admin.settings-menus')
+        ->call('removeMenu', 'header')
+        ->assertNotDispatched('toast-show');
+
+    expect(collect($component->get('menus'))->pluck('key')->all())->toBe(['header', 'footer']);
 });
 
-it('confirms before removing a menu item', function (): void {
+it('removes a menu item from the current locale and puts it back on undo', function (): void {
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.settings-menus')
-        ->set('menus.0.items.en', [menuItem(['_key' => '0'])])
-        ->assertSet('showRemoveModal', false)
-        ->call('confirmRemove', 'header', 0)
-        ->assertSet('showRemoveModal', true)
-        ->assertSet('removeMenuKey', 'header')
-        ->assertSet('removeIndex', 0);
+    $component = Livewire::test('pages::admin.settings-menus')
+        ->set('menus.0.items.en', [menuItem(['_key' => '0']), menuItem(['_key' => '1', 'label' => 'About']), menuItem(['_key' => '2', 'label' => ''])])
+        ->call('removeItem', 'header', 0)
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === '"Home" removed.'
+            && $params['action'] === ['label' => 'Undo', 'event' => 'undo-remove-menu-item', 'params' => ['itemKey' => '0']]);
+
+    expect(array_column($component->get('menus')[0]['items']['en'], 'label'))->toBe(['About', '']);
+
+    $component->call('removeItem', 'header', 5)
+        ->call('removeItem', 'missing', 0)
+        ->dispatch('undo-remove-menu-item', itemKey: '0');
+
+    expect(array_column($component->get('menus')[0]['items']['en'], 'label'))->toBe(['Home', 'About', ''])
+        ->and($component->get('removedItems'))->toBe([]);
+
+    $component->call('undoRemoveItem', '0')
+        ->call('removeItem', 'header', 2)
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === 'Menu item removed.');
+
+    expect($component->get('menus')[0]['items']['en'])->toHaveCount(2);
 });
 
-it('removes a menu item from the current locale once confirmed', function (): void {
+it('puts an undone menu item back at the end when the menu has shrunk', function (): void {
     $this->actingAsAdmin();
 
     $component = Livewire::test('pages::admin.settings-menus')
         ->set('menus.0.items.en', [menuItem(['_key' => '0']), menuItem(['_key' => '1', 'label' => 'About'])])
-        ->call('confirmRemove', 'header', 0)
-        ->call('removeConfirmed')
-        ->assertSet('showRemoveModal', false);
+        ->call('removeItem', 'header', 1)
+        ->call('removeItem', 'header', 0)
+        ->call('undoRemoveItem', '1');
 
-    $items = $component->get('menus')[0]['items']['en'];
-
-    expect($items)->toHaveCount(1)
-        ->and($items[0]['label'])->toBe('About');
+    expect(array_column($component->get('menus')[0]['items']['en'], 'label'))->toBe(['About']);
 });
 
 it('persists header and footer menus per locale to metadata', function (): void {

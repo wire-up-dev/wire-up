@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -37,15 +38,17 @@ return new class extends Component
      */
     public array $pages = [];
 
-    public bool $showRemoveModal = false;
+    /**
+     * @var array<string, array{menu: string, locale: string, index: int, item: array<string, mixed>}>
+     */
+    #[Locked]
+    public array $removedItems = [];
 
-    public ?string $removeMenuKey = null;
-
-    public ?int $removeIndex = null;
-
-    public bool $showRemoveMenuModal = false;
-
-    public ?string $removeMenuTarget = null;
+    /**
+     * @var array<string, array{index: int, menu: array{key: string, name: string, builtin: bool, display: array{background: bool, position: string, sticky: bool, mobile: string}, items: array<string, array<int, array<string, mixed>>>}}>
+     */
+    #[Locked]
+    public array $removedMenus = [];
 
     public function mount(): void
     {
@@ -107,43 +110,49 @@ return new class extends Component
         ];
     }
 
-    public function confirmRemove(string $key, int $index): void
-    {
-        $menuIndex = $this->menuIndex($key);
-
-        if ($menuIndex === null || ! isset($this->menus[$menuIndex]['items'][$this->locale][$index])) {
-            return;
-        }
-
-        $this->removeMenuKey = $key;
-        $this->removeIndex = $index;
-        $this->showRemoveModal = true;
-    }
-
-    public function removeConfirmed(): void
-    {
-        if ($this->removeMenuKey !== null && $this->removeIndex !== null) {
-            $this->removeItem($this->removeMenuKey, $this->removeIndex);
-        }
-
-        $this->showRemoveModal = false;
-        $this->removeMenuKey = null;
-        $this->removeIndex = null;
-    }
-
     public function removeItem(string $key, int $index): void
     {
         $menuIndex = $this->menuIndex($key);
+        $item = $menuIndex === null ? null : ($this->menus[$menuIndex]['items'][$this->locale][$index] ?? null);
 
-        if ($menuIndex === null || ! isset($this->menus[$menuIndex]['items'][$this->locale][$index])) {
+        if ($menuIndex === null || $item === null) {
             return;
         }
 
+        $itemKey = (string) $item['_key'];
+        $this->removedItems[$itemKey] = ['menu' => $key, 'locale' => $this->locale, 'index' => $index, 'item' => $item];
+
         unset($this->menus[$menuIndex]['items'][$this->locale][$index]);
         $this->menus[$menuIndex]['items'][$this->locale] = array_values($this->menus[$menuIndex]['items'][$this->locale]);
+
+        $label = is_string($item['label'] ?? null) ? mb_trim($item['label']) : '';
+
+        Flux::toast(
+            $label === '' ? __('Menu item removed.') : __('":name" removed.', ['name' => $label]),
+            action: ['label' => __('Undo'), 'event' => 'undo-remove-menu-item', 'params' => ['itemKey' => $itemKey]],
+        );
     }
 
-    public function confirmRemoveMenu(string $key): void
+    #[On('undo-remove-menu-item')]
+    public function undoRemoveItem(string $itemKey): void
+    {
+        $removed = $this->removedItems[$itemKey] ?? null;
+        $menuIndex = $removed === null ? null : $this->menuIndex($removed['menu']);
+
+        if ($removed === null || $menuIndex === null) {
+            return;
+        }
+
+        unset($this->removedItems[$itemKey]);
+
+        $items = $this->menus[$menuIndex]['items'][$removed['locale']] ?? [];
+        array_splice($items, min($removed['index'], count($items)), 0, [$removed['item']]);
+
+        $this->menus[$menuIndex]['items'][$removed['locale']] = $items;
+        $this->locale = $removed['locale'];
+    }
+
+    public function removeMenu(string $key): void
     {
         $index = $this->menuIndex($key);
 
@@ -151,23 +160,34 @@ return new class extends Component
             return;
         }
 
-        $this->removeMenuTarget = $key;
-        $this->showRemoveMenuModal = true;
+        $menu = $this->menus[$index];
+        $this->removedMenus[$key] = ['index' => $index, 'menu' => $menu];
+
+        unset($this->menus[$index]);
+        $this->menus = array_values($this->menus);
+
+        $name = mb_trim($menu['name']);
+
+        Flux::toast(
+            $name === '' ? __('Menu deleted.') : __('":name" deleted.', ['name' => $name]),
+            action: ['label' => __('Undo'), 'event' => 'undo-remove-menu', 'params' => ['key' => $key]],
+        );
     }
 
-    public function removeMenuConfirmed(): void
+    #[On('undo-remove-menu')]
+    public function undoRemoveMenu(string $key): void
     {
-        if ($this->removeMenuTarget !== null) {
-            $index = $this->menuIndex($this->removeMenuTarget);
+        $removed = $this->removedMenus[$key] ?? null;
 
-            if ($index !== null && ! $this->menus[$index]['builtin']) {
-                unset($this->menus[$index]);
-                $this->menus = array_values($this->menus);
-            }
+        if ($removed === null) {
+            return;
         }
 
-        $this->showRemoveMenuModal = false;
-        $this->removeMenuTarget = null;
+        unset($this->removedMenus[$key]);
+
+        $menus = $this->menus;
+        array_splice($menus, min($removed['index'], count($menus)), 0, [$removed['menu']]);
+        $this->menus = $menus;
     }
 
     public function reorder(string $key, int $position): void
@@ -549,56 +569,6 @@ return new class extends Component
             </div>
         </div>
     </form>
-
-    @php
-        $removingItem = ($removeMenuKey !== null && $removeIndex !== null)
-            ? (collect($menus)->firstWhere('key', $removeMenuKey)['items'][$locale][$removeIndex] ?? null)
-            : null;
-        $removingLabel = is_array($removingItem) ? ($removingItem['label'] ?? '') : '';
-        $removingMenu = $removeMenuTarget !== null ? collect($menus)->firstWhere('key', $removeMenuTarget) : null;
-        $removingMenuName = is_array($removingMenu) ? ($removingMenu['name'] ?? '') : '';
-    @endphp
-    <flux:modal wire:model.self="showRemoveModal" class="min-w-sm">
-        <div class="space-y-6">
-            <div>
-                <flux:heading size="lg">{{ __('Remove menu item?') }}</flux:heading>
-                <flux:text class="mt-2">
-                    @if ($removingLabel !== '')
-                        {{ __('":name" will be removed from this menu.', ['name' => $removingLabel]) }}
-                    @else
-                        {{ __('This item will be removed from this menu.') }}
-                    @endif
-                </flux:text>
-            </div>
-            <div class="flex justify-end gap-2">
-                <flux:modal.close>
-                    <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
-                </flux:modal.close>
-                <flux:button variant="danger" wire:click="removeConfirmed">{{ __('Remove') }}</flux:button>
-            </div>
-        </div>
-    </flux:modal>
-
-    <flux:modal wire:model.self="showRemoveMenuModal" class="min-w-sm">
-        <div class="space-y-6">
-            <div>
-                <flux:heading size="lg">{{ __('Delete menu?') }}</flux:heading>
-                <flux:text class="mt-2">
-                    @if ($removingMenuName !== '')
-                        {{ __('":name" and all of its items will be deleted.', ['name' => $removingMenuName]) }}
-                    @else
-                        {{ __('This menu and all of its items will be deleted.') }}
-                    @endif
-                </flux:text>
-            </div>
-            <div class="flex justify-end gap-2">
-                <flux:modal.close>
-                    <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
-                </flux:modal.close>
-                <flux:button variant="danger" wire:click="removeMenuConfirmed">{{ __('Delete') }}</flux:button>
-            </div>
-        </div>
-    </flux:modal>
 </x-admin.settings-layout>
 
 @section('header-content')

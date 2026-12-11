@@ -54,7 +54,7 @@
                 square
                 icon="x-mark"
                 :tooltip="__('Remove')"
-                wire:click="confirmRemove('{{ $menuKey }}', {{ $index }})"
+                wire:click="removeItem('{{ $menuKey }}', {{ $index }})"
             />
         </div>
 

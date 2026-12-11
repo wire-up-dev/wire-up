@@ -110,18 +110,23 @@ it('stays clean when only the edit-in locale is switched, but dirties on a real 
         ->assertScript($beforeunloadPrevented, true);
 });
 
-it('opens a confirmation modal before removing a menu item', function () use ($findComponent): void {
+it('removes a menu item at once and brings it back from the toast', function () use ($findComponent): void {
     $this->actingAsAdmin();
 
     $page = visit(route('admin.settings-menus'));
 
-    $page->script("$findComponent.\$wire.call('addItem', 'header'); void 0");
+    $page->script("$findComponent.\$wire.set('menus.0.items.en', [{ _key: '90', type: 'link', appearance: 'link', target: '_self', label: 'Gallery', page_id: null, url: '/gallery', icon: '', icon_name: '', badge: '', badgeColor: 'zinc', open: false }]); void 0");
     $page->wait(0.4);
-    $page->script("$findComponent.\$wire.call('confirmRemove', 'header', 0); void 0");
-    $page->wait(0.4);
+    $page->script("$findComponent.\$wire.call('removeItem', 'header', 0); void 0");
 
-    $page->assertNoJavascriptErrors()
-        ->assertSee('Remove menu item?');
+    $page->assertSee('"Gallery" removed.')
+        ->assertScript("$findComponent.\$wire.get('menus.0.items.en').length", 0);
+
+    $page->click('[data-flux-toast-action-button]');
+    $page->wait(0.6);
+
+    $page->assertScript("$findComponent.\$wire.get('menus.0.items.en')[0].label", 'Gallery')
+        ->assertNoJavascriptErrors();
 });
 
 it('reveals a hidden error by switching to its locale and expanding the item', function () use ($findComponent): void {

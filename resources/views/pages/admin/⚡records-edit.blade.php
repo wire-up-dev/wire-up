@@ -708,7 +708,7 @@ return new class extends Component
                                                         <flux:menu.item
                                                             icon="trash"
                                                             variant="danger"
-                                                            wire:click="confirmRemoveBlock('{{ $block['id'] }}')"
+                                                            wire:click="removeBlock('{{ $block['id'] }}')"
                                                         >
                                                             {{ __('Delete') }}</flux:menu.item>
                                                     </flux:menu>
@@ -806,25 +806,6 @@ return new class extends Component
                                             </div>
                                         </flux:tab.panel>
                                     </flux:tab.group>
-                                </div>
-                            </flux:modal>
-
-                            <flux:modal name="remove-block" class="min-w-[22rem]">
-                                <div class="space-y-6">
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Remove block') }}</flux:heading>
-                                        <flux:text class="mt-2">{{ __('Are you sure you want to remove this block? This cannot be undone.') }}</flux:text>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <flux:spacer />
-                                        <flux:modal.close>
-                                            <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-                                        <flux:button
-                                            variant="danger"
-                                            wire:click="removeBlock"
-                                        >{{ __('Remove') }}</flux:button>
-                                    </div>
                                 </div>
                             </flux:modal>
                         </div>

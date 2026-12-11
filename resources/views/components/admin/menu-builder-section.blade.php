@@ -50,7 +50,7 @@
                 variant="subtle"
                 icon="trash"
                 :tooltip="__('Delete menu')"
-                wire:click="confirmRemoveMenu('{{ $menu['key'] }}')"
+                wire:click="removeMenu('{{ $menu['key'] }}')"
             />
         @endif
     </div>

@@ -267,17 +267,58 @@ it('keys blocks by id so nested bindings stay stable', function (): void {
         ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === [Arr::first($blocks)['id']]);
 });
 
-it('removes the selected block', function (): void {
+it('removes a block straight away and offers to undo it', function (): void {
+    $component = editor($this->page)
+        ->set('blocks', [
+            'new-a' => ['id' => 'new-a', 'type' => 'hero', 'position' => 0, 'content' => ['heading' => 'Hello']],
+            'new-b' => ['id' => 'new-b', 'type' => 'spacer', 'position' => 1, 'content' => []],
+            'new-c' => ['id' => 'new-c', 'type' => 'spacer', 'position' => 2, 'content' => []],
+        ])
+        ->call('removeBlock', 'new-a')
+        ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === ['new-b', 'new-c'] && $blocks['new-b']['position'] === 0)
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === 'Hero removed.'
+            && $params['action'] === ['label' => 'Undo', 'event' => 'undo-remove-block', 'params' => ['id' => 'new-a']]);
+
+    $component->call('removeBlock', 'missing')
+        ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === ['new-b', 'new-c']);
+
+    $component->dispatch('undo-remove-block', id: 'new-a')
+        ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === ['new-a', 'new-b', 'new-c']
+            && $blocks['new-a']['position'] === 0
+            && $blocks['new-a']['content']['heading'] === 'Hello'
+            && $blocks['new-c']['position'] === 2)
+        ->assertSet('removedBlocks', []);
+
+    $component->dispatch('undo-remove-block', id: 'new-a')
+        ->assertSet('blocks', fn (array $blocks): bool => count($blocks) === 3);
+});
+
+it('puts an undone block back at the end when the list has shrunk', function (): void {
     editor($this->page)
         ->set('blocks', [
             'new-a' => ['id' => 'new-a', 'type' => 'hero', 'position' => 0, 'content' => []],
             'new-b' => ['id' => 'new-b', 'type' => 'spacer', 'position' => 1, 'content' => []],
         ])
-        ->call('confirmRemoveBlock', 'new-a')
-        ->assertSet('selectedBlock', 'new-a')
-        ->call('removeBlock')
-        ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === ['new-b'])
-        ->assertSet('selectedBlock', null);
+        ->call('removeBlock', 'new-b')
+        ->call('removeBlock', 'new-a')
+        ->call('undoRemoveBlock', 'new-b')
+        ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === ['new-b'] && $blocks['new-b']['position'] === 0);
+});
+
+it('forgets removed blocks once the page is saved', function (): void {
+    $component = editor($this->page)
+        ->set('title.en', 'Sample')
+        ->set('slugs.en', 'sample')
+        ->call('addBlock', 'spacer');
+
+    $id = array_key_first($component->get('blocks'));
+
+    $component->call('removeBlock', (string) $id)
+        ->call('update')
+        ->assertHasNoErrors()
+        ->assertSet('removedBlocks', [])
+        ->call('undoRemoveBlock', (string) $id)
+        ->assertSet('blocks', []);
 });
 
 it('reorders blocks and renumbers positions', function (): void {

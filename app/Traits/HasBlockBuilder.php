@@ -22,7 +22,11 @@ trait HasBlockBuilder
      */
     public array $blocks = [];
 
-    public ?string $selectedBlock = null;
+    /**
+     * @var array<string, array{block: array{id: string, type: string, position: int, content: array<string, mixed>}, index: int}>
+     */
+    #[Locked]
+    public array $removedBlocks = [];
 
     public ?int $insertPosition = null;
 
@@ -306,26 +310,41 @@ trait HasBlockBuilder
             ->all();
     }
 
-    public function confirmRemoveBlock(string $id): void
+    public function removeBlock(string $id): void
     {
-        $this->selectedBlock = $id;
+        $blocks = array_values($this->blocks);
+        $index = array_search($id, array_map(fn (array $block): string => (string) $block['id'], $blocks), true);
 
-        Flux::modal('remove-block')->show();
+        if ($index === false) {
+            return;
+        }
+
+        $removed = $blocks[$index];
+        $this->removedBlocks[$id] = ['block' => $removed, 'index' => $index];
+
+        array_splice($blocks, $index, 1);
+        $this->blocks = $this->renumberedBlocks($blocks);
+
+        Flux::toast(
+            __(':name removed.', ['name' => BlockType::from($removed['type'])->label()]),
+            action: ['label' => __('Undo'), 'event' => 'undo-remove-block', 'params' => ['id' => $id]],
+        );
     }
 
-    public function removeBlock(): void
+    #[On('undo-remove-block')]
+    public function undoRemoveBlock(string $id): void
     {
-        $this->blocks = collect($this->blocks)
-            ->reject(fn (array $block): bool => (string) $block['id'] === $this->selectedBlock)
-            ->values()
-            ->mapWithKeys(fn (array $block, int $index): array => [
-                $block['id'] => array_merge($block, ['position' => $index]),
-            ])
-            ->all();
+        $removed = $this->removedBlocks[$id] ?? null;
 
-        $this->selectedBlock = null;
+        if ($removed === null) {
+            return;
+        }
 
-        Flux::modal('remove-block')->close();
+        unset($this->removedBlocks[$id]);
+
+        $blocks = array_values($this->blocks);
+        array_splice($blocks, min($removed['index'], count($blocks)), 0, [$removed['block']]);
+        $this->blocks = $this->renumberedBlocks($blocks);
     }
 
     public function addBlockItem(string $id): void
@@ -432,6 +451,7 @@ trait HasBlockBuilder
 
     protected function reloadSavedBlocks(Page|Record $model): void
     {
+        $this->removedBlocks = [];
         $before = array_values($this->blocks);
         $this->blocks = $this->withBlockDefaults($model->refresh()->getBlocksArray());
 
@@ -469,6 +489,21 @@ trait HasBlockBuilder
 
             $this->blocks[$id]['content']['anchor'] = $anchor;
         }
+    }
+
+    /**
+     * @param  list<array{id: string, type: string, position: int, content: array<string, mixed>}>  $blocks
+     * @return array<string, array{id: string, type: string, position: int, content: array<string, mixed>}>
+     */
+    private function renumberedBlocks(array $blocks): array
+    {
+        $renumbered = [];
+
+        foreach ($blocks as $index => $block) {
+            $renumbered[$block['id']] = array_merge($block, ['position' => $index]);
+        }
+
+        return $renumbered;
     }
 
     private function changedSinceLoaded(): bool
