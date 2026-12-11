@@ -126,6 +126,16 @@ final class GoogleAnalyticsDataService
         }, $rows);
     }
 
+    public function activeUsersToday(string $propertyId, string $credentials): int
+    {
+        $rows = $this->rows($this->requestReport($propertyId, $this->credentials($credentials), [
+            'dateRanges' => [$this->dateRange(today(), today())],
+            'metrics' => [['name' => 'activeUsers']],
+        ]));
+
+        return $rows[0]['metrics'][0] ?? 0;
+    }
+
     /**
      * @return array{startDate: string, endDate: string}
      */
@@ -145,11 +155,23 @@ final class GoogleAnalyticsDataService
         return Cache::remember(
             'google-analytics:report:'.hash('sha256', $propertyId.json_encode($payload)),
             now()->addMinutes(30),
-            fn (): array => Http::retry(2, 100)->withToken($this->accessToken())
-                ->post(self::DATA_BASE."/properties/{$propertyId}:runReport", $payload)
-                ->throw()
-                ->json() ?? [],
+            fn (): array => $this->requestReport($propertyId, $this->credentials((string) config('services.google_analytics.credentials')), $payload),
         );
+    }
+
+    /**
+     * @param  array{client_email: string, private_key: string}  $credentials
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function requestReport(string $propertyId, array $credentials, array $payload): array
+    {
+        $response = Http::retry(2, 100)->withToken($this->accessToken($credentials))
+            ->post(self::DATA_BASE."/properties/{$propertyId}:runReport", $payload)
+            ->throw()
+            ->json();
+
+        return is_array($response) ? $response : [];
     }
 
     /**
@@ -189,10 +211,11 @@ final class GoogleAnalyticsDataService
         return $rows;
     }
 
-    private function accessToken(): string
+    /**
+     * @param  array{client_email: string, private_key: string}  $credentials
+     */
+    private function accessToken(array $credentials): string
     {
-        $credentials = $this->credentials();
-
         return Cache::remember(
             'google-analytics:token:'.hash('sha256', $credentials['client_email'].$credentials['private_key']),
             now()->addMinutes(55),
@@ -228,9 +251,9 @@ final class GoogleAnalyticsDataService
     /**
      * @return array{client_email: string, private_key: string}
      */
-    private function credentials(): array
+    private function credentials(string $json): array
     {
-        $decoded = json_decode((string) config('services.google_analytics.credentials'), true);
+        $decoded = json_decode($json, true);
         $email = is_array($decoded) ? ($decoded['client_email'] ?? null) : null;
         $key = is_array($decoded) ? ($decoded['private_key'] ?? null) : null;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\UpdateSettingsAction;
 use App\Integrations\GoogleAnalytics;
 use App\Livewire\Forms\GoogleAnalyticsIntegrationForm;
+use App\Services\IntegrationTester;
 use App\Traits\ConnectsIntegration;
 use Livewire\Component;
 
@@ -36,6 +37,26 @@ return new class extends Component
         $this->form->reset('google_analytics_credentials');
 
         $this->finish(__('Google Analytics connected.'), notify: true);
+    }
+
+    public function test(IntegrationTester $tester): void
+    {
+        $this->authorize('settings.edit');
+
+        $validated = $this->form->validate();
+        $propertyId = mb_trim((string) ($validated['google_analytics_property_id'] ?? ''));
+
+        if ($propertyId === '') {
+            $this->addError('form.google_analytics_property_id', __('Add the property ID to enable analytics reports.'));
+
+            return;
+        }
+
+        if (! $this->allowsAnotherTest()) {
+            return;
+        }
+
+        $this->reportTest($tester->googleAnalytics($propertyId, $this->typedOrSaved($validated['google_analytics_credentials'] ?? '', 'google_analytics_credentials')));
     }
 
     protected function integration(): GoogleAnalytics
@@ -101,7 +122,10 @@ return new class extends Component
                 />
             </div>
 
-            <x-admin.integration-actions :connected="$this->connected" />
+            <x-admin.integration-actions
+                :connected="$this->connected"
+                :test="__('Runs a small report with the service account')"
+            />
         </form>
     </flux:modal>
 </div>

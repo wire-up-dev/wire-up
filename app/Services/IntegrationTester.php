@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Ai\Agents\ConnectionCheck;
 use App\Mail\IntegrationTestMail;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Process;
@@ -19,7 +20,7 @@ use function Illuminate\Support\php_binary;
 
 final readonly class IntegrationTester
 {
-    public function __construct(private SettingsService $settings, private NewsletterService $newsletter, private HubInterface $sentry, private OffsiteBackupService $offsite, private PublicUrlGuard $urlGuard) {}
+    public function __construct(private SettingsService $settings, private NewsletterService $newsletter, private HubInterface $sentry, private OffsiteBackupService $offsite, private PublicUrlGuard $urlGuard, private GoogleAnalyticsDataService $analytics) {}
 
     public function slack(string $webhookUrl): IntegrationTestResult
     {
@@ -153,6 +154,21 @@ final readonly class IntegrationTester
         }
 
         return IntegrationTestResult::passed(__('Connected to :model.', ['model' => $model]));
+    }
+
+    public function googleAnalytics(string $propertyId, string $credentials): IntegrationTestResult
+    {
+        try {
+            $this->analytics->activeUsersToday($propertyId, $credentials);
+        } catch (RequestException $exception) {
+            $error = $exception->response->json('error.message') ?? $exception->response->json('error_description') ?? $exception->response->json('error');
+
+            return IntegrationTestResult::failed(__('Google Analytics refused the test: :reason', ['reason' => is_string($error) ? Str::limit($error, 200) : $this->reason($exception)]));
+        } catch (Throwable $exception) {
+            return IntegrationTestResult::failed(__('Google Analytics refused the test: :reason', ['reason' => $this->reason($exception)]));
+        }
+
+        return IntegrationTestResult::passed(__('Google Analytics answered for property :id.', ['id' => $propertyId]));
     }
 
     public function sentry(): IntegrationTestResult
