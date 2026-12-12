@@ -13,7 +13,8 @@ it('renders the dashboard islands without javascript errors', function (): void 
         ->assertSee('Published items')
         ->assertSee('Content')
         ->assertSee('Recent activity')
-        ->assertSee('New this period');
+        ->assertDontSee('New this period')
+        ->assertMissing('[data-flux-date-picker]');
 });
 
 it('counts stat numbers up from zero, keeping their prefix, suffix and decimals', function (): void {

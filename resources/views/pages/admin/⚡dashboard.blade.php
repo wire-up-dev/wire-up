@@ -23,7 +23,6 @@ use App\Services\StripeService;
 use App\Services\SystemHealth;
 use App\Services\VisitorCounter;
 use Carbon\CarbonInterface;
-use Flux\DateRange;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -32,13 +31,6 @@ use Livewire\Component;
 
 return new class extends Component
 {
-    public ?DateRange $datesFilter = null;
-
-    public function mount(): void
-    {
-        $this->datesFilter = new DateRange(now()->subDays(30)->startOfDay(), now()->endOfDay());
-    }
-
     /**
      * @return array{showsWarnings: bool, schedulerRunning: bool, schedulerLastRan: ?CarbonInterface, waitingJobs: int, failedJobs: int}
      */
@@ -289,47 +281,16 @@ return new class extends Component
         return User::query()->whereIn('role_id', $staffRoleIds)->count() > 1;
     }
 
-    /**
-     * @return array{records: int, pages: int, messages: int, users: int}
-     */
-    #[Computed]
-    public function newInPeriod(): array
-    {
-        ['start' => $start, 'end' => $end] = $this->period();
-
-        return [
-            'records' => Record::query()->whereBetween('created_at', [$start, $end])->count(),
-            'pages' => Page::query()->whereBetween('created_at', [$start, $end])->count(),
-            'messages' => Submission::query()->whereBetween('created_at', [$start, $end])->count(),
-            'users' => User::query()->whereBetween('created_at', [$start, $end])->count(),
-        ];
-    }
-
     public function render(): View
     {
         return $this->view()
             ->title(__('Dashboard'))
             ->layout('layouts::admin');
     }
-
-    /**
-     * @return array{start: CarbonInterface, end: CarbonInterface}
-     */
-    private function period(): array
-    {
-        $start = $this->datesFilter?->getStartDate() ?? now()->subCentury();
-        $end = $this->datesFilter?->getEndDate() ?? now();
-
-        return ['start' => $start->copy()->startOfDay(), 'end' => $end->copy()->endOfDay()];
-    }
 };
 ?>
 
 <div class="space-y-6 md:space-y-8">
-    @php
-        $new = $this->newInPeriod();
-    @endphp
-
     @can('settings.edit')
         @unless ($this->mailConfigured)
             <flux:callout inline icon="exclamation-triangle" color="amber">
@@ -382,22 +343,9 @@ return new class extends Component
         @endif
     @endcan
 
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <flux:heading size="xl">{{ __('Welcome back, :name', ['name' => auth()->user()->name]) }}</flux:heading>
-            <flux:subheading>{{ __("Here's what's happening across your site.") }}</flux:subheading>
-        </div>
-        <div class="flex w-full items-center gap-3 sm:w-auto">
-            <flux:icon.loading wire:loading wire:target="datesFilter" class="size-5 shrink-0 text-zinc-400" />
-            <div class="ml-4 w-full sm:w-64">
-                <flux:date-picker
-                    mode="range"
-                    wire:model.live="datesFilter"
-                    presets="today yesterday thisWeek last7Days thisMonth last30Days last3Months last6Months yearToDate allTime"
-                    :max="now()->format('Y-m-d')"
-                />
-            </div>
-        </div>
+    <div>
+        <flux:heading size="xl">{{ __('Welcome back, :name', ['name' => auth()->user()->name]) }}</flux:heading>
+        <flux:subheading>{{ __("Here's what's happening across your site.") }}</flux:subheading>
     </div>
 
     @can('settings.edit')
@@ -793,33 +741,6 @@ return new class extends Component
                     </flux:card>
                 @endcan
             @endisland
-
-            <flux:card class="space-y-4">
-                <flux:heading size="lg">{{ __('New this period') }}</flux:heading>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <flux:heading size="lg" class="tabular-nums">{{ number_format($new['records']) }}</flux:heading>
-                        <flux:subheading>{{ __('Records') }}</flux:subheading>
-                    </div>
-                    <div>
-                        <flux:heading size="lg" class="tabular-nums">{{ number_format($new['pages']) }}</flux:heading>
-                        <flux:subheading>{{ __('Pages') }}</flux:subheading>
-                    </div>
-                    @if ($this->showsInbox)
-                        <div>
-                            <flux:heading
-                                size="lg"
-                                class="tabular-nums"
-                            >{{ number_format($new['messages']) }}</flux:heading>
-                            <flux:subheading>{{ __('Messages') }}</flux:subheading>
-                        </div>
-                    @endif
-                    <div>
-                        <flux:heading size="lg" class="tabular-nums">{{ number_format($new['users']) }}</flux:heading>
-                        <flux:subheading>{{ __('Users') }}</flux:subheading>
-                    </div>
-                </div>
-            </flux:card>
         </div>
     </div>
 </div>
