@@ -103,3 +103,14 @@ it('can delete a category', function (): void {
 
     $this->assertDatabaseMissing('categories', ['id' => $category->id]);
 });
+
+it('shows an empty state with an add button when there are no categories, and says when nothing matches', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.categories-index')
+        ->assertSee('No categories yet')
+        ->assertSee('Add category')
+        ->set('search', 'nothing')
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No categories yet');
+});

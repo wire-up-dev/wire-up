@@ -672,6 +672,33 @@ return new class extends Component
                 </flux:table.rows>
             </flux:table>
         </flux:checkbox.group>
+
+        @if ($this->records->isEmpty())
+            @if ($search === '' && $status === '' && implode('', $filters) === '')
+                <x-admin.empty-state
+                    icon="rectangle-stack"
+                    :heading="__('No :name yet', ['name' => \Illuminate\Support\Str::lower($recordType->name)])"
+                    :text="__('Anything you add shows up here.')"
+                >
+                    @can('records.'.$recordType->key.'.create')
+                        <flux:modal.trigger name="add-new">
+                            <flux:button
+                                variant="primary"
+                                size="sm"
+                                icon="plus"
+                                iconVariant="outline"
+                            >{{ __('Add :name', ['name' => \Illuminate\Support\Str::lower(\Illuminate\Support\Str::singular($recordType->name))]) }}</flux:button>
+                        </flux:modal.trigger>
+                    @endcan
+                </x-admin.empty-state>
+            @else
+                <x-admin.empty-state
+                    icon="rectangle-stack"
+                    :heading="__('Nothing matches')"
+                    :text="__('Try another search or filter.')"
+                />
+            @endif
+        @endif
     </div>
 
     <flux:modal name="add-new" class="md:w-96">

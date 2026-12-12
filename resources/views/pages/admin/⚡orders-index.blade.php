@@ -242,7 +242,7 @@ return new class extends Component
         </flux:table.columns>
 
         <flux:table.rows>
-            @forelse ($this->orders as $order)
+            @foreach ($this->orders as $order)
                 <flux:table.row wire:key="order-{{ $order->id }}">
                     <flux:table.cell>
                         <a
@@ -321,14 +321,25 @@ return new class extends Component
                         </flux:dropdown>
                     </flux:table.cell>
                 </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="6" class="text-center text-zinc-500">
-                        {{ __('No orders yet.') }}</flux:table.cell>
-                </flux:table.row>
-            @endforelse
+            @endforeach
         </flux:table.rows>
     </flux:table>
+
+    @if ($this->orders->isEmpty())
+        @if ($search === '' && $status === '')
+            <x-admin.empty-state
+                icon="shopping-bag"
+                :heading="__('No orders yet')"
+                :text="__('Orders from the shop show up here.')"
+            />
+        @else
+            <x-admin.empty-state
+                icon="shopping-bag"
+                :heading="__('Nothing matches')"
+                :text="__('Try another search or filter.')"
+            />
+        @endif
+    @endif
 </div>
 
 @section('header-content')

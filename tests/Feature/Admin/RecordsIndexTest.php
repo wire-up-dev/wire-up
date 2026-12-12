@@ -521,3 +521,16 @@ it('leaves the publishing columns out of an admin-only type export', function ()
     expect($rows[0])->toBe(['Title', 'Company', 'Categories', 'Last updated'])
         ->and(array_slice($rows[1], 0, 2))->toBe(['Ada', "'=cmd|calc"]);
 });
+
+it('shows an empty state named after the type, and says when a field filter matches nothing', function (): void {
+    $type = productType();
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.records-index', ['recordType' => $type])
+        ->assertSee('No products yet')
+        ->assertSee('Add product')
+        ->set('filters.price', '0')
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No products yet');
+});

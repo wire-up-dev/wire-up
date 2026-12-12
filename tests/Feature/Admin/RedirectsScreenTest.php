@@ -40,15 +40,18 @@ it('searches redirects by either address', function (): void {
         ->assertSee('/old-team')
         ->assertDontSee('/summer')
         ->set('search', 'nothing-like-this')
-        ->assertSee('No redirects match your search.');
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No redirects yet');
 });
 
 it('says how redirects appear when there are none yet', function (): void {
     $this->actingAsAdmin();
 
     Livewire::test('pages::admin.redirects-index')
+        ->assertSee('No redirects yet')
         ->assertSee('Changing the web address of a published page adds one automatically.')
-        ->assertSee('Nothing yet.');
+        ->assertSee('Add redirect')
+        ->assertSee('No broken links');
 });
 
 it('adds a redirect from the form', function (): void {

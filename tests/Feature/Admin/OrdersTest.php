@@ -68,7 +68,11 @@ it('filters, searches and sorts the orders', function (): void {
 it('shows an empty list', function (): void {
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.orders-index')->assertSee(__('No orders yet.'));
+    Livewire::test('pages::admin.orders-index')
+        ->assertSee('No orders yet')
+        ->set('status', 'paid')
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No orders yet');
 });
 
 it('shows an order with its items, totals, address and stripe link', function (): void {

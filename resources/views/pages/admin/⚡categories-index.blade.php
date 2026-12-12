@@ -180,6 +180,29 @@ return new class extends Component
                 @endforeach
             </flux:table.rows>
         </flux:table>
+
+        @if ($this->categories->isEmpty())
+            @if ($search === '')
+                <x-admin.empty-state
+                    icon="tag"
+                    :heading="__('No categories yet')"
+                    :text="__('Group pages and records by topic.')"
+                >
+                    @can('categories.create')
+                        <flux:modal.trigger name="add-new">
+                            <flux:button
+                                variant="primary"
+                                size="sm"
+                                icon="plus"
+                                iconVariant="outline"
+                            >{{ __('Add category') }}</flux:button>
+                        </flux:modal.trigger>
+                    @endcan
+                </x-admin.empty-state>
+            @else
+                <x-admin.empty-state icon="tag" :heading="__('Nothing matches')" :text="__('Try another search.')" />
+            @endif
+        @endif
     </div>
 
     <flux:modal name="add-new" class="md:w-96">

@@ -353,3 +353,12 @@ it('does not let a user manager disable an account with more access than theirs'
 
     expect($administrator->fresh()->active)->toBeTrue();
 });
+
+it('says when no user matches the search', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.users-index')
+        ->assertDontSee('Nothing matches')
+        ->set('search', 'nobody-like-this')
+        ->assertSee('Nothing matches');
+});

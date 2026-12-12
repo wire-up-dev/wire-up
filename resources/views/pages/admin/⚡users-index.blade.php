@@ -335,6 +335,14 @@ return new class extends Component
                 @endforeach
             </flux:table.rows>
         </flux:table>
+
+        @if ($this->users->isEmpty())
+            <x-admin.empty-state
+                icon="users"
+                :heading="__('Nothing matches')"
+                :text="__('Try another search or filter.')"
+            />
+        @endif
     </div>
 
     <flux:modal name="add-new" class="md:w-96">

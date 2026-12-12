@@ -46,7 +46,7 @@ it('lists upcoming bookings first and past ones on their own tab', function (): 
         ->set('status', 'cancelled')->assertSee('Called Off')->assertDontSee('Tomorrow')
         ->set('status', '')->set('search', 'next')->assertSee('Next Week')->assertDontSee('Tomorrow')
         ->set('search', '')->set('when', 'past')->assertSee('Last Month')->assertDontSee('Next Week')
-        ->set('search', 'nobody')->assertSee('No past bookings yet.')
+        ->set('search', 'nobody')->assertSee('Nothing matches')
         ->set('status', 'confirmed')
         ->call('clearFilters')
         ->assertSet('when', 'upcoming')
@@ -301,4 +301,15 @@ it('reminds the owner to set availability before visitors can book', function ()
     openBookingHours();
 
     $this->get(route('admin.bookings-index'))->assertDontSee('Visitors can book once you set your hours and time zone.');
+});
+
+it('shows an empty state for upcoming and past bookings', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.bookings-index')
+        ->assertSee('No upcoming bookings')
+        ->assertSee('Bookings made on the site show up here.')
+        ->set('when', 'past')
+        ->assertSee('No past bookings')
+        ->assertDontSee('No upcoming bookings');
 });

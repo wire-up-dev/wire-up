@@ -392,3 +392,16 @@ it('clears the selection when the search, the filter or the page changes', funct
         ->call('gotoPage', 2)
         ->assertSet('selected', []);
 });
+
+it('shows an empty state with an add button when there are no pages, and says when nothing matches', function (): void {
+    Page::query()->delete();
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.pages-index')
+        ->assertSee('No pages yet')
+        ->assertSee('Add page')
+        ->set('status', 'draft')
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No pages yet');
+});

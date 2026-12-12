@@ -262,8 +262,29 @@ return new class extends Component
                 @endif
 
                 @if ($this->redirects->isEmpty())
-                    <flux:text variant="subtle">
-                        {{ $search === '' ? __('No redirects yet. Changing the web address of a published page adds one automatically.') : __('No redirects match your search.') }}</flux:text>
+                    @if ($search === '')
+                        <x-admin.empty-state
+                            icon="arrow-uturn-right"
+                            :heading="__('No redirects yet')"
+                            :text="__('Changing the web address of a published page adds one automatically.')"
+                        >
+                            @can('settings.edit')
+                                <flux:button
+                                    variant="primary"
+                                    size="sm"
+                                    icon="plus"
+                                    iconVariant="outline"
+                                    wire:click="add"
+                                >{{ __('Add redirect') }}</flux:button>
+                            @endcan
+                        </x-admin.empty-state>
+                    @else
+                        <x-admin.empty-state
+                            icon="arrow-uturn-right"
+                            :heading="__('Nothing matches')"
+                            :text="__('Try another search.')"
+                        />
+                    @endif
                 @else
                     <flux:table :paginate="$this->redirects" class="md:table-fixed">
                         <flux:table.columns>
@@ -335,7 +356,7 @@ return new class extends Component
                 <flux:text>{{ __('Addresses visitors asked for that do not exist, most requested first.') }}</flux:text>
 
                 @if ($this->notFound->isEmpty())
-                    <flux:text variant="subtle">{{ __('Nothing yet.') }}</flux:text>
+                    <x-admin.empty-state icon="check-circle" :heading="__('No broken links')" />
                 @else
                     <flux:table :paginate="$this->notFound" class="md:table-fixed">
                         <flux:table.columns>

@@ -270,3 +270,14 @@ it('exports the filtered messages with each extra form field as its own column',
         ->and($rows[1])->toBe(['2026-10-29 09:30', 'Quote request', 'Ada Lovelace', 'ada@example.com', '', '', 'Hello', '500', 'Yes', '', 'Contact', 'United Kingdom'])
         ->and(array_slice($rows[2], 7, 3))->toBe(['', '', 'Navy']);
 });
+
+it('shows an empty state until messages arrive, and says when nothing matches', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.inbox-index')
+        ->assertSee('No messages yet')
+        ->assertSee('Form submissions show up here.')
+        ->set('search', 'nobody')
+        ->assertSee('Nothing matches')
+        ->assertDontSee('No messages yet');
+});

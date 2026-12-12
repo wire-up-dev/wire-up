@@ -402,6 +402,22 @@ return new class extends Component
                 </flux:table.rows>
             </flux:table>
         </flux:checkbox.group>
+
+        @if ($this->submissions->isEmpty())
+            @if ($search === '' && $status === '')
+                <x-admin.empty-state
+                    icon="inbox"
+                    :heading="__('No messages yet')"
+                    :text="__('Form submissions show up here.')"
+                />
+            @else
+                <x-admin.empty-state
+                    icon="inbox"
+                    :heading="__('Nothing matches')"
+                    :text="__('Try another search or filter.')"
+                />
+            @endif
+        @endif
     </div>
 
     @if ($this->canDelete)

@@ -466,6 +466,33 @@ return new class extends Component
                 </flux:table.rows>
             </flux:table>
         </flux:checkbox.group>
+
+        @if ($this->pages->isEmpty())
+            @if ($search === '' && $status === '')
+                <x-admin.empty-state
+                    icon="document-text"
+                    :heading="__('No pages yet')"
+                    :text="__('Pages you add show up here.')"
+                >
+                    @can('pages.create')
+                        <flux:modal.trigger name="add-new">
+                            <flux:button
+                                variant="primary"
+                                size="sm"
+                                icon="plus"
+                                iconVariant="outline"
+                            >{{ __('Add page') }}</flux:button>
+                        </flux:modal.trigger>
+                    @endcan
+                </x-admin.empty-state>
+            @else
+                <x-admin.empty-state
+                    icon="document-text"
+                    :heading="__('Nothing matches')"
+                    :text="__('Try another search or filter.')"
+                />
+            @endif
+        @endif
     </div>
 
     <flux:modal name="add-new" class="md:w-96">

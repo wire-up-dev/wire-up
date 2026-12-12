@@ -280,7 +280,7 @@ return new class extends Component
         </flux:table.columns>
 
         <flux:table.rows>
-            @forelse ($this->bookings as $booking)
+            @foreach ($this->bookings as $booking)
                 <flux:table.row wire:key="booking-{{ $booking->id }}">
                     <flux:table.cell class="whitespace-nowrap">
                         <a
@@ -365,15 +365,25 @@ return new class extends Component
                         </flux:dropdown>
                     </flux:table.cell>
                 </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="5" class="py-10 text-center">
-                        <flux:text>{{ $when === 'past' ? __('No past bookings yet.') : __('No upcoming bookings.') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
+            @endforeach
         </flux:table.rows>
     </flux:table>
+
+    @if ($this->bookings->isEmpty())
+        @if ($search === '' && $status === '')
+            <x-admin.empty-state
+                icon="calendar-days"
+                :heading="$when === 'past' ? __('No past bookings') : __('No upcoming bookings')"
+                :text="__('Bookings made on the site show up here.')"
+            />
+        @else
+            <x-admin.empty-state
+                icon="calendar-days"
+                :heading="__('Nothing matches')"
+                :text="__('Try another search or filter.')"
+            />
+        @endif
+    @endif
 
     <flux:modal name="add-booking" class="w-full md:max-w-lg">
         <form wire:submit="add" class="space-y-6">
