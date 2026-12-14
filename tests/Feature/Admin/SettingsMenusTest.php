@@ -246,6 +246,17 @@ it('adds a custom menu with its own items for each active locale', function (): 
         ->and($menus[2]['items'])->toHaveKeys(['en', 'nl']);
 });
 
+it('lets the page and icon pickers be searched', function (): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.settings-menus')->call('addMenu');
+    $before = mb_substr_count($component->html(), 'data-flux-select-search>');
+    $html = $component->set('menus.2.items.en', [menuItem()])->html();
+
+    expect(mb_substr_count($html, 'data-flux-select-search>'))->toBe($before + 2)
+        ->and($html)->toContain('question mark circle');
+});
+
 it('persists a named custom menu under the menus key', function (): void {
     $this->actingAsAdmin();
 

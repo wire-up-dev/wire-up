@@ -157,6 +157,7 @@
                             <flux:label>{{ __('Select Page') }}</flux:label>
                             <flux:select
                                 variant="listbox"
+                                searchable
                                 wire:model="{{ $base }}.page_id"
                                 placeholder="{{ __('Choose a page...') }}"
                             >
@@ -178,6 +179,7 @@
                     <flux:label>{{ __('Icon') }}</flux:label>
                     <flux:select
                         variant="listbox"
+                        searchable
                         wire:model="{{ $base }}.icon"
                         placeholder="{{ __('No icon') }}"
                         clearable
@@ -186,7 +188,7 @@
                             <flux:select.option value="{{ $iconName }}">
                                 <span class="flex items-center gap-2">
                                     <flux:icon :name="$iconName" variant="micro" class="size-4" />
-                                    {{ $iconName }}
+                                    {{ str_replace('-', ' ', $iconName) }}
                                 </span>
                             </flux:select.option>
                         @endforeach

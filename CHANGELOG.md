@@ -37,6 +37,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - The two-factor setup key has a copy button, for authenticator apps that take the key by paste instead of a scan.
 - Account → Security and Settings → Export / Import show breadcrumbs in the header like the other account and settings screens.
 - Account → Profile asks before leaving with unsaved changes to the name, email or photo, like the other admin forms.
+- Settings → Menus: the page and icon pickers have a search box, and icon names read as words ("question mark circle").
 
 ## v0.9.6 — 2026-11-27
 
