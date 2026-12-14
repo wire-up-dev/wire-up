@@ -131,6 +131,19 @@ it('deletes a webhook with its deliveries', function (): void {
     expect(Webhook::query()->exists())->toBeFalse()->and(WebhookDelivery::query()->exists())->toBeFalse();
 });
 
+it('offers to add the first webhook from the empty state', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-webhooks')->assertSeeInOrder(['No webhooks yet', 'Add webhook']);
+
+    $role = Role::factory()->create(['key' => 'viewer', 'abilities' => ['settings.view']]);
+    $this->actingAs(User::factory()->role($role)->create(['active' => true]));
+
+    Livewire::test('pages::admin.settings-webhooks')
+        ->assertSee('No webhooks yet')
+        ->assertDontSee('Add webhook');
+});
+
 it('lets people who can only view the settings look but not change anything', function (): void {
     $webhook = Webhook::factory()->listeningTo([WebhookEvent::ORDER_PAID])->create(['last_status' => 404, 'last_error' => 'The endpoint answered with HTTP 404.']);
     $role = Role::factory()->create(['key' => 'viewer', 'abilities' => ['settings.view']]);

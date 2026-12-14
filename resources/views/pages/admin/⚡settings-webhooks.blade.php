@@ -260,7 +260,11 @@ return new class extends Component
                 icon="bolt"
                 :heading="__('No webhooks yet')"
                 :text="__('Send site events to other services as they happen.')"
-            />
+            >
+                @can('settings.edit')
+                    <flux:button variant="primary" icon="plus" wire:click="add">{{ __('Add webhook') }}</flux:button>
+                @endcan
+            </x-admin.empty-state>
         @else
             <flux:table class="md:table-fixed">
                 <flux:table.columns>
