@@ -149,7 +149,12 @@ return new class extends Component
 ?>
 
 <x-admin.account-layout>
-    <form wire:submit="update" class="space-y-8">
+    <form
+        wire:submit="update"
+        wire:warn-dirty="{{ __('Leaving? Changes you made may not be saved.') }}"
+        data-warn-dirty-ignore="password"
+        class="space-y-8"
+    >
         <div class="flex flex-row items-start justify-between gap-8">
             <div class="grow">
                 <flux:file-upload wire:model="photo" :label="__('Profile photo')" accept="image/png, image/jpeg">

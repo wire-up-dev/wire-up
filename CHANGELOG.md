@@ -36,6 +36,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Settings → Webhooks has an Add webhook button in the empty state, so the first webhook can be added from the middle of the screen.
 - The two-factor setup key has a copy button, for authenticator apps that take the key by paste instead of a scan.
 - Account → Security and Settings → Export / Import show breadcrumbs in the header like the other account and settings screens.
+- Account → Profile asks before leaving with unsaved changes to the name, email or photo, like the other admin forms.
 
 ## v0.9.6 — 2026-11-27
 
