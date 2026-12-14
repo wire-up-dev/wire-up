@@ -42,7 +42,8 @@ it('can render the export and import screen', function (): void {
         ->assertOk()
         ->assertSeeLivewire('pages::admin.settings-export-import')
         ->assertSee('Export this site')
-        ->assertSee('Import a site');
+        ->assertSee('Import a site')
+        ->assertSeeInOrder(['data-flux-breadcrumbs', route('admin.settings-general'), 'Settings', 'Export / Import'], false);
 });
 
 it('links the screen from the settings sidebar', function (): void {

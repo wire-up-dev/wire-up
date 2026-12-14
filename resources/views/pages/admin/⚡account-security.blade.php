@@ -53,3 +53,20 @@ return new class extends Component
         @endif
     </div>
 </x-admin.account-layout>
+
+@section('header-content')
+    <flux:breadcrumbs class="hidden md:flex">
+        <flux:breadcrumbs.item href="{{ route('admin.account-profile') }}" wire:navigate>
+            {{ __('Account') }}
+        </flux:breadcrumbs.item>
+        <flux:breadcrumbs.item> {{ __('Security') }} </flux:breadcrumbs.item>
+    </flux:breadcrumbs>
+    <flux:dropdown class="md:hidden">
+        <flux:navbar.item icon-trailing="chevron-down">{{ __('Security') }}</flux:navbar.item>
+
+        <flux:navmenu>
+            <flux:navmenu.item href="{{ route('admin.account-profile') }}" wire:navigate>
+                {{ __('Account') }}</flux:navmenu.item>
+        </flux:navmenu>
+    </flux:dropdown>
+@endsection

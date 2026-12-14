@@ -376,7 +376,8 @@ it('shows the admin security screen', function (): void {
 
     $this->get(route('admin.account-security'))
         ->assertOk()
-        ->assertSee(__('Two-factor authentication'));
+        ->assertSee(__('Two-factor authentication'))
+        ->assertSeeInOrder(['data-flux-breadcrumbs', route('admin.account-profile'), 'Account', 'Security'], false);
 });
 
 it('leaves staff alone when two-factor is not required', function (): void {

@@ -35,6 +35,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Validation messages across the admin now say what to do instead of naming the broken rule. Examples are "Enter the SMTP host.", "Keep between 1 and 30 backups.", "Enter a content width between 480 and 2400 pixels." and "Choose a category." The integration cards, settings screens, bookings, refunds, redirects import, access tokens and the user role picker all use them. A menu item with no label now says "Give this menu item a label.", and a content type file field whose file was deleted says "One of these files no longer exists. Choose it again."
 - Settings → Webhooks has an Add webhook button in the empty state, so the first webhook can be added from the middle of the screen.
 - The two-factor setup key has a copy button, for authenticator apps that take the key by paste instead of a scan.
+- Account → Security and Settings → Export / Import show breadcrumbs in the header like the other account and settings screens.
 
 ## v0.9.6 — 2026-11-27
 
