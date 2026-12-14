@@ -8,6 +8,8 @@ use App\Integrations\Sentry;
 use App\Models\Role;
 use App\Services\IntegrationTester;
 use App\Services\IntegrationTestResult;
+use App\Services\SystemHealth;
+use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -32,6 +34,15 @@ return new class extends Component
         $this->sentry_traces_sample_rate = $this->savedSetting('sentry_traces_sample_rate');
         $this->nightwatch_ingest_uri = $this->savedSetting('nightwatch_ingest_uri');
         $this->nightwatch_request_sample_rate = $this->savedSetting('nightwatch_request_sample_rate');
+    }
+
+    /**
+     * @return array{schedulerRunning: bool, schedulerLastRan: ?CarbonImmutable, waitingJobs: int, failedJobs: int}
+     */
+    #[Computed]
+    public function health(): array
+    {
+        return resolve(SystemHealth::class)->summary();
     }
 
     #[Computed]
@@ -215,6 +226,57 @@ return new class extends Component
 
 <x-admin.settings-layout>
     <div class="max-w-xl space-y-12">
+        <section class="space-y-4" data-background-work>
+            <div>
+                <flux:heading size="lg">{{ __('Background work') }}</flux:heading>
+                <flux:text class="mt-2">{{ __('The scheduler and queue that send email, run backups and finish imports.') }}</flux:text>
+            </div>
+
+            @island(name: 'background-work', always: true)
+                @php($health = $this->health())
+                <ul wire:poll.30s.visible class="divide-y divide-zinc-100 dark:divide-white/5">
+                    <li class="flex items-center gap-3 py-2.5">
+                        @if ($health['schedulerRunning'])
+                            <flux:icon.check-circle variant="mini" class="text-emerald-500" />
+                        @else
+                            <flux:icon.exclamation-triangle variant="mini" class="text-amber-500" />
+                        @endif
+                        <flux:text class="flex-1 text-zinc-800 dark:text-white">{{ __('Scheduler') }}</flux:text>
+                        <flux:text size="sm">
+                            {{ $health['schedulerLastRan'] ? __('Last ran :time', ['time' => $health['schedulerLastRan']->diffForHumans()]) : __('Has never run') }}</flux:text>
+                    </li>
+                    <li class="flex items-center gap-3 py-2.5">
+                        @if ($health['waitingJobs'] === 0)
+                            <flux:icon.check-circle variant="mini" class="text-emerald-500" />
+                        @else
+                            <flux:icon.exclamation-triangle variant="mini" class="text-amber-500" />
+                        @endif
+                        <flux:text class="flex-1 text-zinc-800 dark:text-white">{{ __('Waiting over 15 minutes') }}</flux:text>
+                        <flux:text class="tabular-nums">{{ $health['waitingJobs'] }}</flux:text>
+                    </li>
+                    <li class="flex items-center gap-3 py-2.5">
+                        @if ($health['failedJobs'] === 0)
+                            <flux:icon.check-circle variant="mini" class="text-emerald-500" />
+                        @else
+                            <flux:icon.x-circle variant="mini" class="text-red-500" />
+                        @endif
+                        <flux:text class="flex-1 text-zinc-800 dark:text-white">{{ __('Failed this week') }}</flux:text>
+                        @if ($health['failedJobs'] > 0)
+                            <flux:button
+                                size="xs"
+                                variant="ghost"
+                                :href="route('admin.settings-errors')"
+                                wire:navigate
+                            >{{ __('See errors') }}</flux:button>
+                        @endif
+                        <flux:text class="tabular-nums">{{ $health['failedJobs'] }}</flux:text>
+                    </li>
+                </ul>
+            @endisland
+        </section>
+
+        <flux:separator variant="subtle" />
+
         <form
             wire:submit="updateSentry"
             wire:warn-dirty="{{ __('Leaving? Changes you made may not be saved.') }}"

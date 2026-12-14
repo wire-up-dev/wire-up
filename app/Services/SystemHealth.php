@@ -62,6 +62,19 @@ final class SystemHealth
         return Schema::hasTable($table) ? DB::table($table)->where('failed_at', '>', $since)->count() : 0;
     }
 
+    /**
+     * @return array{schedulerRunning: bool, schedulerLastRan: ?CarbonImmutable, waitingJobs: int, failedJobs: int}
+     */
+    public function summary(): array
+    {
+        return [
+            'schedulerRunning' => $this->schedulerIsRunning(),
+            'schedulerLastRan' => $this->schedulerLastRan(),
+            'waitingJobs' => $this->waitingJobs(),
+            'failedJobs' => $this->failedJobsThisWeek(),
+        ];
+    }
+
     public function dismissFailedJobs(): void
     {
         Cache::forever(self::FAILED_JOBS_DISMISSED, now()->toIso8601String());

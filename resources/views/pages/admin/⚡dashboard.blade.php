@@ -22,6 +22,7 @@ use App\Services\SiteActivity;
 use App\Services\StripeService;
 use App\Services\SystemHealth;
 use App\Services\VisitorCounter;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,20 +33,12 @@ use Livewire\Component;
 return new class extends Component
 {
     /**
-     * @return array{showsWarnings: bool, schedulerRunning: bool, schedulerLastRan: ?CarbonInterface, waitingJobs: int, failedJobs: int}
+     * @return array{showsWarnings: bool, schedulerRunning: bool, schedulerLastRan: ?CarbonImmutable, waitingJobs: int, failedJobs: int}
      */
     #[Computed]
     public function health(): array
     {
-        $health = resolve(SystemHealth::class);
-
-        return [
-            'showsWarnings' => ! app()->environment('local'),
-            'schedulerRunning' => $health->schedulerIsRunning(),
-            'schedulerLastRan' => $health->schedulerLastRan(),
-            'waitingJobs' => $health->waitingJobs(),
-            'failedJobs' => $health->failedJobsThisWeek(),
-        ];
+        return ['showsWarnings' => ! app()->environment('local'), ...resolve(SystemHealth::class)->summary()];
     }
 
     public function dismissFailedJobs(): void

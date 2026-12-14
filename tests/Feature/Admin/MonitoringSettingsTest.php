@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Models\Settings;
 use App\Models\User;
+use App\Services\SystemHealth;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Sentry\ClientBuilder;
 use Sentry\Event;
@@ -207,4 +210,20 @@ it('stops running tests after five a minute', function (): void {
 
     expect($transport->events)->toHaveCount(5);
     Process::assertNothingRan();
+});
+
+it('shows how the scheduler and queue are doing', function (): void {
+    Livewire::test('pages::admin.settings-monitoring')
+        ->assertSee('Background work')
+        ->assertSee('Has never run')
+        ->assertDontSee('See errors');
+
+    resolve(SystemHealth::class)->recordHeartbeat();
+    $this->travel(3)->minutes();
+    DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'RuntimeException', 'failed_at' => now()]);
+
+    Livewire::test('pages::admin.settings-monitoring')
+        ->assertSee('Last ran 3 minutes ago')
+        ->assertSee('See errors')
+        ->assertSeeHtml('wire:poll.30s.visible');
 });
