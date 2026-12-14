@@ -240,12 +240,25 @@ return new class extends Component
                 </div>
             @endplaceholder
 
-            <div class="space-y-6 md:space-y-8">
+            <div
+                class="space-y-6 transition-opacity md:space-y-8"
+                wire:loading.class="opacity-50"
+                wire:target="datesFilter"
+            >
                 @if ($this->report === null)
                     <flux:callout icon="exclamation-triangle" variant="warning">
                         <flux:callout.heading>{{ __('Analytics unavailable') }}</flux:callout.heading>
                         <flux:callout.text>
                             {{ __('Google Analytics did not respond. Check the connection in Settings → Integrations.') }}</flux:callout.text>
+                        @can('settings.view')
+                            <x-slot name="actions">
+                                <flux:button
+                                    size="sm"
+                                    :href="route('admin.settings-integrations')"
+                                    wire:navigate
+                                >{{ __('Open integrations') }}</flux:button>
+                            </x-slot>
+                        @endcan
                     </flux:callout>
                 @else
                     @php($totals = $this->report['totals'])
@@ -259,6 +272,7 @@ return new class extends Component
                                 <flux:heading
                                     size="xl"
                                     class="tabular-nums"
+                                    x-data="countUp"
                                 >{{ number_format($totals['activeUsers']) }}</flux:heading>
                                 <flux:subheading>{{ __('Active users') }}</flux:subheading>
                             </div>
@@ -272,6 +286,7 @@ return new class extends Component
                                 <flux:heading
                                     size="xl"
                                     class="tabular-nums"
+                                    x-data="countUp"
                                 >{{ number_format($totals['newUsers']) }}</flux:heading>
                                 <flux:subheading>{{ __('New users') }}</flux:subheading>
                             </div>
@@ -285,6 +300,7 @@ return new class extends Component
                                 <flux:heading
                                     size="xl"
                                     class="tabular-nums"
+                                    x-data="countUp"
                                 >{{ number_format($totals['sessions']) }}</flux:heading>
                                 <flux:subheading>{{ __('Sessions') }}</flux:subheading>
                             </div>
@@ -298,6 +314,7 @@ return new class extends Component
                                 <flux:heading
                                     size="xl"
                                     class="tabular-nums"
+                                    x-data="countUp"
                                 >{{ number_format($totals['pageViews']) }}</flux:heading>
                                 <flux:subheading>{{ __('Page views') }}</flux:subheading>
                             </div>
@@ -387,10 +404,19 @@ return new class extends Component
     @php($visitors = $this->visitors)
 
     @unless ($this->google)
-        <flux:card class="space-y-4" data-page-views>
+        <flux:card
+            class="space-y-4 transition-opacity"
+            wire:loading.class="opacity-50"
+            wire:target="datesFilter"
+            data-page-views
+        >
             <div class="flex items-baseline justify-between gap-3">
                 <flux:heading size="lg">{{ __('Page views') }}</flux:heading>
-                <flux:heading size="xl" class="tabular-nums">{{ number_format($visitors['views']) }}</flux:heading>
+                <flux:heading
+                    size="xl"
+                    class="tabular-nums"
+                    x-data="countUp"
+                >{{ number_format($visitors['views']) }}</flux:heading>
             </div>
             <flux:chart :value="$visitors['series']" class="aspect-[3/1]">
                 <flux:chart.svg>
@@ -414,7 +440,7 @@ return new class extends Component
         </flux:card>
     @endunless
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 transition-opacity lg:grid-cols-2" wire:loading.class="opacity-50" wire:target="datesFilter">
         @unless ($this->google)
             <flux:card class="space-y-4" data-top-pages>
                 <flux:heading size="lg">{{ __('Top pages') }}</flux:heading>
@@ -469,7 +495,13 @@ return new class extends Component
     </div>
 
     @if ($this->metrics !== [])
-        <div x-data="{ metric: @js($this->metrics[0]['key']) }" class="space-y-6" data-site-activity>
+        <div
+            x-data="{ metric: @js($this->metrics[0]['key']) }"
+            class="space-y-6 transition-opacity"
+            wire:loading.class="opacity-50"
+            wire:target="datesFilter"
+            data-site-activity
+        >
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ($this->metrics as $item)
                     <button
@@ -484,7 +516,11 @@ return new class extends Component
                             <flux:icon :name="$item['icon']" class="size-6" />
                         </div>
                         <div class="min-w-0">
-                            <flux:heading size="xl" class="truncate tabular-nums">{{ $item['value'] }}</flux:heading>
+                            <flux:heading
+                                size="xl"
+                                class="truncate tabular-nums"
+                                x-data="countUp"
+                            >{{ $item['value'] }}</flux:heading>
                             <flux:subheading class="truncate">
                                 {{ $item['detail'] === '' ? $item['label'] : $item['label'].' · '.$item['detail'] }}
                             </flux:subheading>

@@ -195,7 +195,21 @@ it('shows a friendly warning when google analytics does not respond', function (
 
     $this->actingAsAdmin();
 
-    expect(googleReport())->toContain(__('Analytics unavailable'));
+    expect(googleReport())->toContain(__('Analytics unavailable'), __('Open integrations'), route('admin.settings-integrations'));
+});
+
+it('only links to integrations from the warning for people who can open settings', function (): void {
+    configureAnalyticsReports();
+
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['error' => 'invalid_grant'], 401),
+        'analyticsdata.googleapis.com/*' => Http::response(['error' => 'forbidden'], 403),
+    ]);
+
+    $this->actingAs(User::factory()->editor()->create(['active' => true]));
+
+    expect(googleReport())->toContain(__('Analytics unavailable'))
+        ->not->toContain(__('Open integrations'));
 });
 
 it('shows the empty state when the period has no data', function (): void {
