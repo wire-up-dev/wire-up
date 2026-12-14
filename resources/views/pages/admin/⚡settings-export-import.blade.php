@@ -32,6 +32,7 @@ return new class extends Component
     /**
      * @var array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}|null
      */
+    #[Locked]
     public ?array $inspection = null;
 
     #[Locked]
@@ -106,6 +107,33 @@ return new class extends Component
 
             Flux::toast($exception->getMessage(), variant: 'danger');
         }
+    }
+
+    public function discardInspection(): void
+    {
+        $this->forgetInspection();
+        $this->bundle = null;
+    }
+
+    public function bundleOrigin(): ?string
+    {
+        $exportedAt = $this->inspection['manifest']['exported_at'] ?? null;
+
+        if (! is_string($exportedAt)) {
+            return null;
+        }
+
+        $exported = rescue(fn (): CarbonImmutable => CarbonImmutable::parse($exportedAt), report: false);
+
+        if (! $exported instanceof CarbonImmutable) {
+            return null;
+        }
+
+        $version = $this->inspection['manifest']['app_version'] ?? null;
+
+        return is_string($version) && $version !== ''
+            ? __('Exported :time from Wire Up :version', ['time' => $exported->diffForHumans(), 'version' => $version])
+            : __('Exported :time', ['time' => $exported->diffForHumans()]);
     }
 
     public function startImport(): void
@@ -246,12 +274,40 @@ return new class extends Component
                 </div>
 
                 @if (in_array($state['status'], ['pending', 'running'], true))
+                    @php($steps = [__('Reading the bundle'), __('Replacing site content')])
+                    @php($currentStep = array_search($state['step'], $steps, true))
                     <div wire:poll.3s="refreshState">
                         <flux:callout icon="arrow-path" variant="secondary">
                             <flux:callout.heading>
                                 {{ __('Importing :bundle…', ['bundle' => (string) $state['bundle']]) }}</flux:callout.heading>
                             <flux:callout.text>
-                                {{ $state['step'] ?? __('Waiting for the scheduler to start the import. This takes up to a minute.') }}</flux:callout.text>
+                                @if ($currentStep === false)
+                                    {{ $state['step'] ?? __('Waiting for the scheduler to start the import. This takes up to a minute.') }}
+                                @else
+                                    <ol class="mt-1 grid gap-1.5">
+                                        @foreach ($steps as $index => $step)
+                                            @php($stepState = $index < $currentStep ? 'done' : ($index === $currentStep ? 'current' : 'waiting'))
+                                            <li
+                                                class="flex items-center gap-2"
+                                                data-step-state="{{ $stepState }}"
+                                                @if ($stepState === 'current') aria-current="step" @endif
+                                            >
+                                                @if ($stepState === 'done')
+                                                    <flux:icon.check-circle variant="mini" class="text-emerald-500" />
+                                                @elseif ($stepState === 'current')
+                                                    <flux:icon.arrow-path
+                                                        variant="mini"
+                                                        class="animate-spin text-zinc-400"
+                                                    />
+                                                @else
+                                                    <flux:icon.clock variant="mini" class="text-zinc-400" />
+                                                @endif
+                                                <span @class(['font-medium text-zinc-800 dark:text-white' => $stepState === 'current'])>{{ $step }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ol>
+                                @endif
+                            </flux:callout.text>
                         </flux:callout>
                     </div>
                 @elseif ($state['status'] === 'finished')
@@ -294,40 +350,76 @@ return new class extends Component
                 @endif
 
                 @if (! in_array($state['status'], ['pending', 'running'], true) && auth()->user()?->can('settings.edit'))
-                    <flux:field>
-                        <flux:label>{{ __('Bundle file') }}</flux:label>
-                        <flux:input type="file" wire:model="bundle" accept=".zip" />
-                        <flux:description>
-                            {{ __('Up to :size MB. For anything larger, copy the file onto the server and use the path below.', ['size' => number_format($this->maxUploadKilobytes() / 1024, 0)]) }}</flux:description>
-                        <flux:error name="bundle" />
-                    </flux:field>
+                    @if ($inspection === null)
+                        <div
+                            x-data="{ progress: null }"
+                            x-on:livewire-upload-start="progress = 0"
+                            x-on:livewire-upload-progress="progress = $event.detail.progress"
+                            x-on:livewire-upload-finish="progress = null"
+                            x-on:livewire-upload-error="progress = null"
+                            x-on:livewire-upload-cancel="progress = null"
+                        >
+                            <flux:field>
+                                <flux:label>{{ __('Bundle file') }}</flux:label>
+                                <flux:input type="file" wire:model="bundle" accept=".zip,application/zip" />
+                                <flux:description>
+                                    {{ __('Up to :size MB. For anything larger, copy the file onto the server and use the path below.', ['size' => number_format($this->maxUploadKilobytes() / 1024, 0)]) }}</flux:description>
+                                <div
+                                    x-show="progress !== null"
+                                    x-cloak
+                                    class="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"
+                                    role="progressbar"
+                                    aria-label="{{ __('Upload progress') }}"
+                                    x-bind:aria-valuenow="progress ?? 0"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    data-upload-progress
+                                >
+                                    <div
+                                        class="h-full rounded-full bg-sky-500 transition-[width]"
+                                        x-bind:style="{ width: (progress ?? 0) + '%' }"
+                                    ></div>
+                                </div>
+                                <flux:error name="bundle" />
+                            </flux:field>
+                        </div>
 
-                    <flux:field>
-                        <flux:label>{{ __('Or a path on the server') }}</flux:label>
-                        <flux:input wire:model.lazy="serverPath" placeholder="storage/app/transfers/site.zip" />
-                        <flux:error name="serverPath" />
-                    </flux:field>
+                        <flux:field>
+                            <flux:label>{{ __('Or a path on the server') }}</flux:label>
+                            <flux:input wire:model.lazy="serverPath" placeholder="storage/app/transfers/site.zip" />
+                            <flux:error name="serverPath" />
+                        </flux:field>
 
-                    <div class="flex flex-wrap gap-3">
                         <flux:button wire:click="inspect" icon="magnifying-glass" variant="filled">
                             {{ __('Check bundle') }}</flux:button>
-
-                        @if ($inspection !== null && $inspection['problems'] === [])
-                            <flux:modal.trigger name="confirm-import">
-                                <flux:button variant="danger" icon="arrow-up-tray">
-                                    {{ __('Replace this site') }}</flux:button>
-                            </flux:modal.trigger>
-                        @endif
-                    </div>
-
-                    @if ($inspection !== null)
-                        <div class="space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-white/10">
-                            <flux:heading size="sm">{{ __('Bundle contents') }}</flux:heading>
+                    @else
+                        @php($bundleOrigin = $this->bundleOrigin())
+                        <div
+                            class="space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-white/10"
+                            data-inspection
+                        >
+                            <div class="flex items-start gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <flux:heading>{{ __('Bundle contents') }}</flux:heading>
+                                    @if ($bundleOrigin !== null)
+                                        <flux:text size="sm">{{ $bundleOrigin }}</flux:text>
+                                    @endif
+                                </div>
+                                <flux:button
+                                    size="sm"
+                                    variant="ghost"
+                                    icon="x-mark"
+                                    wire:click="discardInspection"
+                                    :aria-label="__('Check another bundle')"
+                                />
+                            </div>
 
                             @if ($inspection['problems'] !== [])
-                                @foreach ($inspection['problems'] as $problem)
-                                    <flux:text class="text-red-600 dark:text-red-400">{{ $problem }}</flux:text>
-                                @endforeach
+                                <div class="grid gap-1">
+                                    @foreach ($inspection['problems'] as $problem)
+                                        <flux:text class="text-red-600 dark:text-red-400">{{ $problem }}</flux:text>
+                                    @endforeach
+                                </div>
                             @else
                                 <div class="grid gap-1 sm:grid-cols-2">
                                     @foreach ($inspection['tables'] as $table => $count)
@@ -338,6 +430,11 @@ return new class extends Component
                                     <flux:text class="tabular-nums">
                                         {{ $inspection['media']['present'] }} {{ __('media files') }}</flux:text>
                                 </div>
+
+                                <flux:modal.trigger name="confirm-import">
+                                    <flux:button variant="danger" icon="arrow-up-tray">
+                                        {{ __('Replace this site') }}</flux:button>
+                                </flux:modal.trigger>
                             @endif
                         </div>
                     @endif

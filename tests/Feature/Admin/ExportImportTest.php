@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -129,6 +130,75 @@ it('shows what a bundle at a server path holds', function (): void {
         ->assertSee('Bundle contents')
         ->assertSee('Replace this site');
 });
+
+/**
+ * @param  array<string, mixed>  $changes
+ */
+function rewriteBundleManifest(string $bundle, array $changes): void
+{
+    $zip = new ZipArchive;
+    $zip->open($bundle);
+    $manifest = json_decode((string) $zip->getFromName(SiteBundle::MANIFEST_ENTRY), true);
+    $zip->addFromString(SiteBundle::MANIFEST_ENTRY, (string) json_encode([...$manifest, ...$changes]));
+    $zip->close();
+}
+
+it('swaps the form for the check result, saying when and where the bundle was exported', function (): void {
+    $bundle = screenBundle();
+    rewriteBundleManifest($bundle, ['exported_at' => now()->subDays(2)->toIso8601String(), 'app_version' => 'v0.9.6']);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->assertSee('Bundle file')
+        ->set('serverPath', $bundle)
+        ->call('inspect')
+        ->assertSee('Bundle contents')
+        ->assertSee('Exported 2 days ago from Wire Up v0.9.6')
+        ->assertDontSee('Bundle file')
+        ->assertDontSee('Check bundle')
+        ->call('discardInspection')
+        ->assertSet('inspection', null)
+        ->assertSet('bundle', null)
+        ->assertSee('Bundle file')
+        ->assertDontSee('Bundle contents');
+});
+
+it('leaves out the export line when the bundle carries no usable date', function (mixed $exportedAt): void {
+    $bundle = screenBundle();
+    rewriteBundleManifest($bundle, ['exported_at' => $exportedAt]);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->set('serverPath', $bundle)
+        ->call('inspect')
+        ->assertSee('Bundle contents')
+        ->assertDontSee('Exported');
+})->with([
+    'not a date' => ['sometime last week'],
+    'not a string' => [20261214],
+]);
+
+it('names only the date when the bundle does not say which version made it', function (): void {
+    $bundle = screenBundle();
+    rewriteBundleManifest($bundle, ['exported_at' => now()->subHours(3)->toIso8601String(), 'app_version' => null]);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->set('serverPath', $bundle)
+        ->call('inspect')
+        ->assertSee('Exported 3 hours ago')
+        ->assertDontSee('from Wire Up');
+});
+
+it('does not let the browser rewrite the check result', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->set('inspection', ['manifest' => [], 'problems' => [], 'tables' => [], 'media' => ['expected' => 0, 'present' => 0, 'missing' => []], 'imported' => false]);
+})->throws(CannotUpdateLockedPropertyException::class);
 
 it('resolves a server path relative to the project root', function (): void {
     $bundle = screenBundle();
@@ -283,6 +353,18 @@ it('shows progress while an import runs', function (): void {
         ->assertSee('Importing site.zip')
         ->assertSee('Replacing site content')
         ->assertDontSee('Check bundle');
+});
+
+it('lists the import steps, ticking off the ones that are done', function (): void {
+    resolve(TransferService::class)->markRunning('site.zip', 'Replacing site content');
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->assertSeeHtmlInOrder([
+            'data-step-state="done"', 'Reading the bundle',
+            'data-step-state="current"', 'aria-current="step"', 'Replacing site content',
+        ]);
 });
 
 it('shows the waiting message before the worker picks the import up', function (): void {
