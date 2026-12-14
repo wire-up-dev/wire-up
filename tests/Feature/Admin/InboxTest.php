@@ -77,6 +77,23 @@ it('sorts by a column', function (): void {
         ->assertSet('sortDirection', 'asc');
 });
 
+it('keeps the sort in the address and ignores columns it cannot sort by', function (): void {
+    Submission::factory()->create(['name' => 'Zed Last', 'created_at' => now()->subDay()]);
+    Submission::factory()->create(['name' => 'Ada First', 'created_at' => now()]);
+
+    $this->actingAsAdmin();
+
+    Livewire::withQueryParams(['sort' => 'name', 'direction' => 'asc'])
+        ->test('pages::admin.inbox-index')
+        ->assertSet('sortBy', 'name')
+        ->assertSeeInOrder(['Ada First', 'Zed Last']);
+
+    Livewire::withQueryParams(['sort' => 'ip_address', 'direction' => 'sideways'])
+        ->test('pages::admin.inbox-index')
+        ->assertOk()
+        ->assertSeeInOrder(['Ada First', 'Zed Last']);
+});
+
 it('toggles a submission between read and unread from the index', function (): void {
     $submission = Submission::factory()->create();
 

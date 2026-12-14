@@ -24,6 +24,8 @@ return new class extends Component
 {
     use WithBulkSelection, WithPagination, WithSorting;
 
+    private const array SORTABLE = ['name', 'email', 'created_at'];
+
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
@@ -181,6 +183,17 @@ return new class extends Component
     }
 
     /**
+     * @return array<string, array{as: string, except: string}>
+     */
+    protected function queryString(): array
+    {
+        return [
+            'sortBy' => ['as' => 'sort', 'except' => 'created_at'],
+            'sortDirection' => ['as' => 'direction', 'except' => 'desc'],
+        ];
+    }
+
+    /**
      * @return EloquentBuilder<Submission>
      */
     private function submissionsQuery(): EloquentBuilder
@@ -189,7 +202,7 @@ return new class extends Component
             ->when($this->status === 'unread', fn (Builder $query): Builder => $query->whereNull('read_at'))
             ->when($this->status === 'read', fn (Builder $query): Builder => $query->whereNotNull('read_at'))
             ->when($this->search, fn (Builder $query, string $search): Builder => $query->where(fn (Builder $inner): Builder => $inner->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")->orWhereLike('form_name', "%{$search}%")))
-            ->orderBy($this->sortBy, $this->sortDirection);
+            ->orderBy(in_array($this->sortBy, self::SORTABLE, true) ? $this->sortBy : 'created_at', $this->sortDirection === 'asc' ? 'asc' : 'desc');
     }
 
     /**

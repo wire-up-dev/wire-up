@@ -65,6 +65,18 @@ it('filters, searches and sorts the orders', function (): void {
         ->assertSet('sortBy', 'total_amount');
 });
 
+it('opens with the sort from the address', function (): void {
+    Order::factory()->paid()->create(['reference' => 'SMALL001', 'total_amount' => 900]);
+    Order::factory()->paid()->create(['reference' => 'LARGE001', 'total_amount' => 5000]);
+
+    $this->actingAsAdmin();
+
+    Livewire::withQueryParams(['sort' => 'total_amount', 'direction' => 'asc'])
+        ->test('pages::admin.orders-index')
+        ->assertSet('sortBy', 'total_amount')
+        ->assertSeeInOrder(['SMALL001', 'LARGE001']);
+});
+
 it('shows an empty list', function (): void {
     $this->actingAsAdmin();
 

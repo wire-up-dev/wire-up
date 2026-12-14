@@ -6,20 +6,39 @@ use App\Models\User;
 use App\Services\GoogleAnalyticsDataService;
 use App\Services\SiteActivity;
 use App\Services\VisitorStats;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Flux\DateRange;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 return new class extends Component
 {
     public ?DateRange $datesFilter = null;
 
+    #[Url(except: '')]
+    public string $start = '';
+
+    #[Url(except: '')]
+    public string $end = '';
+
     public function mount(): void
     {
-        $this->datesFilter = new DateRange(now()->subDays(30)->startOfDay(), now()->endOfDay());
+        $start = $this->urlDate($this->start);
+        $end = $this->urlDate($this->end);
+
+        $this->datesFilter = $start instanceof CarbonImmutable && $end instanceof CarbonImmutable && $start->lte($end) && $end->lte(now())
+            ? new DateRange($start->startOfDay(), $end->endOfDay())
+            : new DateRange(now()->subDays(30)->startOfDay(), now()->endOfDay());
+    }
+
+    public function updatedDatesFilter(): void
+    {
+        $this->start = $this->datesFilter?->start()?->format('Y-m-d') ?? '';
+        $this->end = $this->datesFilter?->end()?->format('Y-m-d') ?? '';
     }
 
     #[Computed]
@@ -142,6 +161,17 @@ return new class extends Component
         return $this->view()
             ->title(__('Analytics'))
             ->layout('layouts::admin');
+    }
+
+    private function urlDate(string $value): ?CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date?->format('Y-m-d') === $value ? $date : null;
     }
 
     /**

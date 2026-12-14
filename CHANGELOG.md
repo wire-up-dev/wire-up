@@ -41,6 +41,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Page and record previews close with Escape, and if a preview can't be prepared a message says so instead of an error screen.
 - Errors that belong to a block now show at the bottom of its card, even while it's collapsed. A block whose type no longer exists shows as "Unknown block" with "Choose a block type from the list." instead of breaking the editor, and it can still be deleted.
 - The dashboard stat cards load after the page with placeholder shapes. They and the side cards refresh every 30 seconds while the tab is visible, and changed numbers count from the old value to the new one. The Online now tile gets a pulsing green dot while someone is online, and each person under Users online has a green dot on their avatar.
+- The Analytics date range, the Inbox and Orders sort, and the Redirects tab are kept in the address, so a refresh or a shared link opens the same view. The Inbox now ignores sort columns it doesn't offer.
 
 ## v0.9.6 — 2026-11-27
 

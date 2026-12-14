@@ -74,6 +74,41 @@ it('shows the built-in visitor stats when google analytics is not connected', fu
         ->assertDontSee('data-google-loading', false);
 });
 
+it('keeps the date range in the address', function (): void {
+    $this->travelTo(now()->setDate(2026, 12, 14));
+    PageView::factory()->create(['day' => '2026-11-05', 'path' => '/in-range', 'views' => 3]);
+    PageView::factory()->create(['day' => '2026-12-01', 'path' => '/out-of-range', 'views' => 9]);
+
+    $this->actingAsAdmin();
+
+    $component = Livewire::withQueryParams(['start' => '2026-11-01', 'end' => '2026-11-15'])
+        ->test('pages::admin.analytics')
+        ->assertSee('/in-range')
+        ->assertDontSee('/out-of-range');
+
+    expect($component->get('datesFilter')->start()->format('Y-m-d'))->toBe('2026-11-01')
+        ->and($component->get('datesFilter')->end()->format('Y-m-d'))->toBe('2026-11-15');
+
+    $component->set('datesFilter', ['start' => '2026-12-01', 'end' => '2026-12-10'])
+        ->assertSet('start', '2026-12-01')
+        ->assertSet('end', '2026-12-10');
+});
+
+it('falls back to the last 30 days when the address has a range it cannot use', function (array $query): void {
+    $this->travelTo(now()->setDate(2026, 12, 14));
+    $this->actingAsAdmin();
+
+    $range = Livewire::withQueryParams($query)->test('pages::admin.analytics')->get('datesFilter');
+
+    expect($range->start()->format('Y-m-d'))->toBe('2026-11-14')
+        ->and($range->end()->format('Y-m-d'))->toBe('2026-12-14');
+})->with([
+    'not a date' => [['start' => 'yesterday', 'end' => '2026-12-01']],
+    'backwards' => [['start' => '2026-12-10', 'end' => '2026-12-01']],
+    'in the future' => [['start' => '2026-12-01', 'end' => '2027-01-01']],
+    'impossible day' => [['start' => '2026-02-30', 'end' => '2026-03-01']],
+]);
+
 it('offers to connect google only to people who can change settings', function (): void {
     $this->actingAs(User::factory()->editor()->create(['active' => true]))
         ->get(route('admin.analytics'))

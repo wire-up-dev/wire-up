@@ -26,6 +26,7 @@ return new class extends Component
 
     private const int MAX_IMPORT_ROWS = 5000;
 
+    #[Url(except: 'redirects')]
     public string $tab = 'redirects';
 
     #[Url(as: 'q', except: '')]
@@ -212,7 +213,7 @@ return new class extends Component
 
 <div>
     <flux:tab.group>
-        <flux:tabs wire:model="tab">
+        <flux:tabs wire:model.live="tab">
             <flux:tab name="redirects">{{ __('Redirects') }}</flux:tab>
             <flux:tab name="not-found">{{ __('Not found') }}</flux:tab>
         </flux:tabs>

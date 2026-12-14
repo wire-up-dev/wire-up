@@ -33,8 +33,10 @@ return new class extends Component
     #[Url(as: 'status', except: '')]
     public string $status = '';
 
+    #[Url(as: 'sort', except: 'created_at')]
     public string $sortBy = 'created_at';
 
+    #[Url(as: 'direction', except: 'desc')]
     public string $sortDirection = 'desc';
 
     public function updatedSearch(): void

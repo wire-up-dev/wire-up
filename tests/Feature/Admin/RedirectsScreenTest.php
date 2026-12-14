@@ -155,6 +155,15 @@ it('refuses a csv with more redirects than one import takes', function (): void 
     expect(Redirect::query()->exists())->toBeFalse();
 });
 
+it('opens on the tab named in the address', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::withQueryParams(['tab' => 'not-found'])
+        ->test('pages::admin.redirects-index')
+        ->assertSet('tab', 'not-found')
+        ->assertSeeHtml('wire:model.live="tab"');
+});
+
 it('lists not found addresses and turns one into a redirect', function (): void {
     $missing = NotFoundPath::factory()->create(['path' => '/old-menu', 'hits' => 42, 'referrer' => 'https://partner.example.com']);
     NotFoundPath::factory()->create(['path' => '/rarely', 'hits' => 2]);
