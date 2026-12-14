@@ -38,11 +38,16 @@ return new class extends Component
             'variant' => ['required', Rule::in(array_keys(config()->array('social.icon_variants')))],
         ];
 
-        foreach (array_keys(config()->array('social.platforms')) as $platform) {
+        $messages = [];
+
+        foreach (config()->array('social.platforms') as $platform => $details) {
             $rules["links.$platform"] = ['nullable', 'url', 'max:255'];
+            $label = is_array($details) && is_string($details['label'] ?? null) ? __($details['label']) : $platform;
+            $messages["links.$platform.url"] = __('Enter the full :label, starting with https://.', ['label' => $label]);
+            $messages["links.$platform.max"] = __('Keep the :label under :max characters.', ['label' => $label]);
         }
 
-        $validated = $this->validate($rules);
+        $validated = $this->validate($rules, $messages);
 
         $links = array_filter(
             $validated['links'] ?? [],

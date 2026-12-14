@@ -30,7 +30,7 @@ return new class extends Component
     {
         $this->order = $order->load('items', 'user', 'booking');
         $this->refundAmount = $this->remainingAmount();
-        $this->showRefund = request()->boolean('refund') && $order->status->canBeRefunded();
+        $this->showRefund = request()->boolean('refund') && $order->status->canBeRefunded() && (auth()->user()?->can('orders.edit') ?? false);
     }
 
     public function refund(IssueRefundAction $action): void

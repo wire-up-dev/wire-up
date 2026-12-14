@@ -241,10 +241,12 @@
                                                         {{ $fieldType->label() }}</flux:select.option>
                                                 @endforeach
                                             </flux:select>
+                                            <flux:error name="types.{{ $index }}.fields.{{ $fieldIndex }}.type" />
                                         </flux:field>
                                         <flux:field>
                                             <flux:label>{{ __('Help text') }}</flux:label>
                                             <flux:input wire:model="types.{{ $index }}.fields.{{ $fieldIndex }}.help" />
+                                            <flux:error name="types.{{ $index }}.fields.{{ $fieldIndex }}.help" />
                                         </flux:field>
                                         @if ($field['type'] === \App\Enums\FieldType::RELATIONSHIP->value)
                                             <flux:select

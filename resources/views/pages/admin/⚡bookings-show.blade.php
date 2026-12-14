@@ -78,8 +78,16 @@ return new class extends Component
             'time' => ['required', 'date_format:H:i'],
         ], ['time.date_format' => __('Enter the time as hours and minutes, like 14:30.')], ['day' => __('day'), 'time' => __('time')]);
 
+        $start = $bookings->localTime($validated['day'], $validated['time']);
+
+        if (! $start instanceof CarbonImmutable) {
+            $this->addError('time', __('That time doesn’t exist on that day because the clocks change.'));
+
+            return;
+        }
+
         try {
-            $reschedule->handle($this->booking, CarbonImmutable::createFromFormat('Y-m-d H:i', $validated['day'].' '.$validated['time'], $bookings->timezone()), BookingActor::OWNER);
+            $reschedule->handle($this->booking, $start, BookingActor::OWNER);
         } catch (ValidationException $exception) {
             $this->addError('time', (string) collect($exception->errors())->flatten()->first());
 

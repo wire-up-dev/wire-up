@@ -95,6 +95,7 @@
             @endcan
         </div>
 
+        <flux:error name="layout.customCss" />
         <flux:error name="layout.structuredData" />
 
         <flux:modal name="{{ $name }}-custom-css" class="w-full md:max-w-2xl">

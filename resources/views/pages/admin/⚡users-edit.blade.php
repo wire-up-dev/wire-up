@@ -136,6 +136,8 @@ return new class extends Component
             'roleId' => ['required', Rule::exists('roles', 'id')],
 
             'active' => ['boolean'],
+
+            ...($this->password === '' ? [] : ['password' => ['required', 'string', PasswordRule::defaults(), 'confirmed']]),
         ]);
 
         $targetRole = Role::query()->findOrFail($validated['roleId']);
@@ -181,11 +183,7 @@ return new class extends Component
 
         $action->handle($this->user, $attributes);
 
-        if ($this->password !== '' && $this->password !== '0') {
-            $this->validate([
-                'password' => ['required', 'string', PasswordRule::defaults(), 'confirmed'],
-            ]);
-
+        if ($this->password !== '') {
             $updatePassword->handle($this->user, $this->password);
         }
 
@@ -301,7 +299,6 @@ return new class extends Component
                             :description="$this->loginLockReason"
                             align="left"
                         />
-                        <flux:error name="active" />
                     </flux:accordion.content>
                 </flux:accordion.item>
 
@@ -328,6 +325,9 @@ return new class extends Component
                     </flux:accordion.content>
                 </flux:accordion.item>
             </flux:accordion>
+
+            <flux:error name="active" />
+            <flux:error name="roleId" />
 
             <div class="grid grid-cols-2 gap-4">
                 <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>

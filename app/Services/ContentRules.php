@@ -102,4 +102,17 @@ final class ContentRules
             "{$field}.*.*.metadata.alt" => ['nullable', 'string', 'max:255'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function mediaItemMessages(string $field, string $label): array
+    {
+        return [
+            "{$field}.*.*.id.required" => (string) __('Choose the :label again.', ['label' => $label]),
+            "{$field}.*.*.id.exists" => (string) __('The selected :label is no longer available.', ['label' => $label]),
+            "{$field}.*.*.metadata.caption.max" => (string) __('Keep the caption under :max characters.'),
+            "{$field}.*.*.metadata.alt.max" => (string) __('Keep the alt text under :max characters.'),
+        ];
+    }
 }

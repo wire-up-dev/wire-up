@@ -14,9 +14,10 @@ use App\Services\MediaUsageService;
 use App\Services\PexelsService;
 use App\Services\UploadLimit;
 use Flux\Flux;
+use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -265,6 +266,10 @@ return new class extends Component
             return;
         }
 
+        $this->altText = mb_trim($this->altText);
+
+        $this->validate(['altText' => ['nullable', 'string', 'max:255']], ['altText.max' => __('Keep the name under :max characters.')]);
+
         $media = $this->selected->first();
         $action->handle($media, [
             'alt_text' => $this->altText,
@@ -398,11 +403,25 @@ return new class extends Component
         }
 
         $service = resolve(PexelsService::class);
-        $this->pexelsPage = $loadMore ? $this->pexelsPage + 1 : 1;
+        $page = $loadMore ? $this->pexelsPage + 1 : 1;
 
-        $data = $this->pexelsKind === MediaType::VIDEO->value
-            ? $service->searchVideos($this->pexelsQuery, $this->pexelsPage)
-            : $service->searchPhotos($this->pexelsQuery, $this->pexelsPage);
+        try {
+            $data = $this->pexelsKind === MediaType::VIDEO->value
+                ? $service->searchVideos($this->pexelsQuery, $page)
+                : $service->searchPhotos($this->pexelsQuery, $page);
+        } catch (HttpClientException $exception) {
+            $refused = $exception instanceof RequestException && in_array($exception->response->status(), [401, 403], true);
+
+            Flux::toast(
+                variant: 'danger',
+                heading: __('Pexels search failed'),
+                text: $refused ? __('Pexels refused the API key. Check it under Settings → Integrations.') : __('Pexels didn’t answer. Try again in a moment.'),
+            );
+
+            return;
+        }
+
+        $this->pexelsPage = $page;
 
         $this->pexelsResults = $loadMore
             ? array_merge($this->pexelsResults, $data['results'])
@@ -513,16 +532,23 @@ return new class extends Component
             ->unique()
             ->implode(',');
 
-        $rules = collect($this->files)
-            ->mapWithKeys(fn (TemporaryUploadedFile $file, int $index): array => [
-                "files.$index" => ['max:'.UploadLimit::enforcedKilobytes($this->fileCapKilobytes($file)), 'mimetypes:'.$acceptedMimeTypes],
-            ])
-            ->all();
+        $rules = [];
+        $messages = [];
+
+        foreach ($this->files as $index => $file) {
+            $limitKilobytes = UploadLimit::enforcedKilobytes($this->fileCapKilobytes($file));
+            $rules["files.$index"] = ['max:'.$limitKilobytes, 'mimetypes:'.$acceptedMimeTypes];
+            $messages["files.$index.max"] = __('It is :size, and the limit is :limit.', [
+                'size' => Number::fileSize($file->getSize(), precision: 0),
+                'limit' => Number::fileSize($limitKilobytes * 1024, precision: 0),
+            ]);
+            $messages["files.$index.mimetypes"] = __('This type of file can’t be uploaded here.');
+        }
 
         $validatedFiles = [];
 
         try {
-            $this->validate($rules);
+            $this->validate($rules, $messages);
 
             foreach ($this->files as $index => $file) {
                 $validatedFiles[] = [
@@ -537,7 +563,7 @@ return new class extends Component
                     Flux::toast(variant: 'danger', heading: __('Upload Failed'),
                         text: __('File ":filename" failed to upload: :error', [
                             'filename' => $file->getClientOriginalName(),
-                            'error' => Str::replace('files.'.$index, '', $errors->first("files.$index")),
+                            'error' => $errors->first("files.$index"),
                         ]), duration: 10000);
                     $file->delete();
 
@@ -551,16 +577,11 @@ return new class extends Component
             }
         }
 
-        $this->uploadFiles($validatedFiles, $action);
+        $uploaded = $this->uploadFiles($validatedFiles, $action);
         $this->medias = collect();
         $this->loadMedia();
 
-        $autoSelectUploadedFiles = Media::query()
-            ->latest()
-            ->limit(count($validatedFiles))
-            ->get();
-
-        foreach ($autoSelectUploadedFiles as $media) {
+        foreach ($uploaded as $media) {
             if ($this->selected->count() < $this->max) {
                 $this->selectMedia($media, false);
             }
@@ -664,18 +685,23 @@ return new class extends Component
         $this->pexelsLoaded = false;
     }
 
-    /** @param array<int, array{file: TemporaryUploadedFile, metadata: array<string, mixed>}> $validatedFiles */
-    private function uploadFiles(array $validatedFiles, StoreMediaFileAction $action): void
+    /**
+     * @param  array<int, array{file: TemporaryUploadedFile, metadata: array<string, mixed>}>  $validatedFiles
+     * @return Collection<int, Media>
+     */
+    private function uploadFiles(array $validatedFiles, StoreMediaFileAction $action): Collection
     {
+        $uploaded = collect();
+
         foreach ($validatedFiles as ['file' => $file, 'metadata' => $metadata]) {
             try {
-                $action->handle($file->getRealPath(), $file->getClientOriginalName(), [
+                $uploaded->push($action->handle($file->getRealPath(), $file->getClientOriginalName(), [
                     'width' => $metadata['width'] ?? null,
                     'height' => $metadata['height'] ?? null,
                     'duration' => $metadata['duration'] ?? null,
                     'thumbnail' => $metadata['thumbnail'] ?? null,
                     'mime_type' => $file->getMimeType(),
-                ], $this->uploadPrivate);
+                ], $this->uploadPrivate));
             } catch (Throwable $exception) {
                 Flux::toast(
                     variant: 'danger',
@@ -690,6 +716,8 @@ return new class extends Component
         }
 
         $this->files = [];
+
+        return $uploaded;
     }
 
     /**

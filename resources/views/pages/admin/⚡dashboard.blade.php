@@ -548,7 +548,9 @@ return new class extends Component
                                             <flux:heading size="sm" class="truncate">{{ $item['title'] }}</flux:heading>
                                             <flux:text size="sm" class="text-zinc-500 dark:text-zinc-400">
                                                 {{ $item['type'] }} · {{ $item['updated']?->diffForHumans() }}
-                                                @if ($this->hasMultipleStaff && $item['editor']) ·{{ __('by :name', ['name' => $item['editor']]) }}@endif
+                                                @if ($this->hasMultipleStaff && $item['editor'])
+                                                    · {{ __('by :name', ['name' => $item['editor']]) }}
+                                                @endif
                                             </flux:text>
                                         </div>
                                         <x-admin.status-badge :color="$item['status']->color()">

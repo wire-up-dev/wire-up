@@ -26,6 +26,17 @@ final class CustomCodeForm extends Form
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'head_scripts.max' => __('Keep the head code under 50,000 characters.'),
+            'body_scripts.max' => __('Keep the body code under 50,000 characters.'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function validationAttributes(): array
     {
         return [

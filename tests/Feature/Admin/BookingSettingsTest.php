@@ -75,7 +75,11 @@ it('explains hours and closed days that do not work', function (): void {
         ->set('closed.0.to', '2026-12-24')
         ->call('update')
         ->assertHasErrors('closed.0.to')
-        ->assertSee('The last closed day can’t be before the first.');
+        ->assertSee('The last closed day can’t be before the first.')
+        ->set('closed.0.from', '')
+        ->call('update')
+        ->assertHasErrors('closed.0.from')
+        ->assertSee('Pick the first closed day.');
 });
 
 it('makes a private calendar link and can replace it', function (): void {

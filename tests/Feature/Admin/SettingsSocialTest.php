@@ -80,7 +80,9 @@ it('validates that a social link is a valid url', function (): void {
     Livewire::test('pages::admin.settings-social')
         ->set('links.facebook', 'not-a-url')
         ->call('update')
-        ->assertHasErrors(['links.facebook']);
+        ->assertHasErrors(['links.facebook'])
+        ->assertSee('Enter the full Facebook URL, starting with https://.')
+        ->assertDontSee('links.facebook field');
 });
 
 it('defaults the icon variant to solid', function (): void {

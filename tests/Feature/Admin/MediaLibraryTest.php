@@ -277,6 +277,25 @@ it('updates media alt text', function (): void {
     expect($media->fresh()->alt_text)->toBe('Updated alt text');
 });
 
+it('trims the media name and refuses one over 255 characters', function (): void {
+    $media = Media::factory()->create(['alt_text' => 'Original']);
+
+    $component = Livewire::test('admin.media-library')
+        ->call('selectMedia', $media)
+        ->call('edit')
+        ->set('altText', str_repeat('n', 256))
+        ->call('update')
+        ->assertHasErrors(['altText' => 'max'])
+        ->assertSee('Keep the name under 255 characters.')
+        ->assertSet('showEditModal', true);
+
+    expect($media->fresh()->alt_text)->toBe('Original');
+
+    $component->set('altText', '  Sunset  ')->call('update')->assertHasNoErrors();
+
+    expect($media->fresh()->alt_text)->toBe('Sunset');
+});
+
 it('does not update when no media is selected', function (): void {
     Livewire::test('admin.media-library')
         ->set('altText', 'Some text')
@@ -524,7 +543,8 @@ it('rejects uploads larger than the configured override limit', function (): voi
     Livewire::test('admin.media-library')
         ->dispatch('select-media', target: 'gallery', type: 'image,video', max: 10, media: null)
         ->set('files', [$video])
-        ->call('save', [[]]);
+        ->call('save', [[]])
+        ->assertDispatched('toast-show', toastSays('File "clip.mp4" failed to upload: It is 20 MB, and the limit is '.Number::fileSize(12000 * 1024, precision: 0).'.'));
 
     $this->assertDatabaseMissing('media', ['mime_type' => 'video/mp4']);
 });
@@ -755,6 +775,19 @@ it('auto-selects uploaded files up to max', function (): void {
         ->and($selectedCount)->toBeGreaterThan(0);
 });
 
+it('selects the files that were uploaded, not the newest in the library', function (): void {
+    $file = UploadedFile::fake()->image('photo.jpg');
+    $existing = Media::factory()->create(['etag' => md5_file($file->getRealPath()), 'created_at' => now()->subDay()]);
+    Media::factory()->create(['created_at' => now()]);
+
+    $component = Livewire::test('admin.media-library')
+        ->set('max', 1)
+        ->set('files', [$file])
+        ->call('save', [[]]);
+
+    expect($component->get('selected')->pluck('id')->all())->toBe([$existing->id]);
+});
+
 it('parses media with all attributes', function (): void {
     $media = Media::factory()->create([
         'type' => MediaType::IMAGE,
@@ -954,6 +987,21 @@ it('clears the preview when the search query changes', function (): void {
         ->set('pexelsQuery', 'dogs')
         ->assertSet('pexelsPreview', null);
 });
+
+it('explains a failed pexels search instead of erroring', function (int $status, string $message): void {
+    config()->set('services.pexels.key', 'test-key');
+    Http::fake(['api.pexels.com/*' => Http::response(['error' => 'nope'], $status)]);
+
+    Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'hero.image', type: MediaType::IMAGE->value, max: 1, media: null)
+        ->call('togglePexels')
+        ->assertDispatched('toast-show', toastSays($message))
+        ->assertSet('pexelsLoaded', false)
+        ->assertSet('pexelsResults', []);
+})->with([
+    'refused key' => [401, 'Pexels refused the API key. Check it under Settings → Integrations.'],
+    'server error' => [500, 'Pexels didn’t answer. Try again in a moment.'],
+]);
 
 it('imports a pexels photo and returns to the library with it selected', function (): void {
     config()->set('services.pexels.key', 'test-key');

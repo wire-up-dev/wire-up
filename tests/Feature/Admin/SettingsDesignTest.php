@@ -201,7 +201,21 @@ it('validates custom colours are hex values', function (): void {
         ->set('theme', 'custom')
         ->set('colors.background', 'not-a-colour')
         ->call('update')
-        ->assertHasErrors(['colors.background']);
+        ->assertHasErrors(['colors.background'])
+        ->assertSee('Enter a colour like #1a2b3c.')
+        ->assertDontSee('colors.background field');
+});
+
+it('says which logo is gone and keeps custom CSS errors outside the closed modal', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-design')
+        ->set('logo_footer_dark', ['id' => 999999])
+        ->set('custom_css', str_repeat('a', 50001))
+        ->call('update')
+        ->assertHasErrors(['logo_footer_dark.id', 'custom_css'])
+        ->assertSee('The selected dark footer logo is no longer available.')
+        ->assertSee('Keep the custom CSS under 50,000 characters.');
 });
 
 it('validates fonts, sizes, radius and container are known keys', function (): void {

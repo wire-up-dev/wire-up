@@ -47,3 +47,20 @@ it('leaves the settings group closed across navigations once it is collapsed', f
     $page->assertScript("{$group}.hasAttribute('data-open')", false)
         ->assertNoJavascriptErrors();
 });
+
+it('opens the sidebar from the header on a tablet-width screen', function (): void {
+    $this->actingAsAdmin();
+
+    $page = visit(route('admin.dashboard'))->resize(900, 900);
+    $page->wait(0.4);
+
+    $sidebarRight = "document.querySelector('[data-flux-sidebar]').getBoundingClientRect().right";
+
+    $page->assertScript("{$sidebarRight} <= 0", true);
+
+    $page->script("[...document.querySelectorAll('[data-flux-sidebar-toggle]')].find(el => el.offsetParent !== null).click(); void 0");
+    $page->wait(0.6);
+
+    $page->assertScript("{$sidebarRight} > 0", true)
+        ->assertNoJavascriptErrors();
+});

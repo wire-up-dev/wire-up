@@ -153,7 +153,7 @@ return new class extends Component
         <div class="flex flex-row items-start justify-between gap-8">
             <div class="grow">
                 <flux:file-upload wire:model="photo" :label="__('Profile photo')" accept="image/png, image/jpeg">
-                    <flux:text class="mb-3">{{ __('Recommanded 300 x 300') }}</flux:text>
+                    <flux:text class="mb-3">{{ __('Recommended 300 x 300') }}</flux:text>
                     <flux:button
                         size="sm"
                         variant="filled"

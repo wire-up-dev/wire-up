@@ -585,3 +585,18 @@ it('reorders header menu items via the drag handle', function (): void {
     expect($menus[0]['items']['en'][0]['_key'])->toBe('1')
         ->and($menus[0]['items']['en'][1]['_key'])->toBe('0');
 });
+
+it('says when a menu has too many items or a badge is too long', function (): void {
+    $this->actingAsAdmin();
+
+    $items = array_map(fn (int $index): array => menuItem(['_key' => (string) $index, 'type' => 'link', 'url' => '/page-'.$index]), range(0, 20));
+    $items[0]['badge'] = str_repeat('b', 21);
+
+    Livewire::test('pages::admin.settings-menus')
+        ->set('menus.0.items.en', $items)
+        ->call('update')
+        ->assertHasErrors(['menus.0.items.en' => 'max', 'menus.0.items.en.0.badge' => 'max'])
+        ->assertSee('A menu can have up to 20 items.')
+        ->assertSee('Keep the badge under 20 characters.')
+        ->assertDontSee('The menus.');
+});

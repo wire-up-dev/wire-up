@@ -185,21 +185,27 @@ return new class extends Component
                 label="{{ __('Tagline') }}"
             />
 
-            <livewire:admin.media-selector
-                wire:model="favicon"
-                name="favicon"
-                type="image"
-                :crops="['default' => ['label' => __('Favicon'), 'w' => 512, 'h' => 512]]"
-                label="{{ __('Favicon') }}"
-            />
+            <div>
+                <livewire:admin.media-selector
+                    wire:model="favicon"
+                    name="favicon"
+                    type="image"
+                    :crops="['default' => ['label' => __('Favicon'), 'w' => 512, 'h' => 512]]"
+                    label="{{ __('Favicon') }}"
+                />
+                <flux:error name="favicon" />
+            </div>
 
-            <livewire:admin.media-selector
-                wire:model="default_og_image"
-                name="default_og_image"
-                type="image"
-                :crops="['default' => ['label' => __('Share image'), 'w' => 1200, 'h' => 630]]"
-                label="{{ __('Default share image') }}"
-            />
+            <div>
+                <livewire:admin.media-selector
+                    wire:model="default_og_image"
+                    name="default_og_image"
+                    type="image"
+                    :crops="['default' => ['label' => __('Share image'), 'w' => 1200, 'h' => 630]]"
+                    label="{{ __('Default share image') }}"
+                />
+                <flux:error name="default_og_image" />
+            </div>
 
             <flux:separator variant="subtle" />
 

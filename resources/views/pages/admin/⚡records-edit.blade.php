@@ -368,6 +368,7 @@ return new class extends Component
             ...$messages,
             'media.*.*.required' => (string) __('Add at least one item.'),
             'media.*.*.min' => (string) __('Add at least one item.'),
+            ...ContentRules::mediaItemMessages('media.og_image', (string) __('Open Graph image')),
         ];
 
         return [$rules, $messages, $attributes];
@@ -397,6 +398,7 @@ return new class extends Component
             $rules["media.$key.*"] = ['array'];
             $rules["media.$key.*.*"] = ['array'];
             $rules["media.$key.*.*.id"] = ['required', 'integer', 'exists:media,id'];
+            $attributes["media.$key.*.*.id"] = $label;
 
             if ($required) {
                 $locales = $translatable ? ($this->publishedLocales !== [] ? $this->publishedLocales : [$this->defaultLocale]) : [$this->defaultLocale];
@@ -585,7 +587,7 @@ return new class extends Component
             @endif
 
             <div class="mb-10 space-y-6">
-                @if ($recordType->fields !== [])
+                @if ($recordType->fields !== [] || $recordType->sellable)
                     <flux:fieldset>
                         <flux:legend>{{ __('Fields') }}</flux:legend>
                         <flux:description>{{ __('Custom fields for this content type.') }}</flux:description>
@@ -853,6 +855,7 @@ return new class extends Component
                                 :crops="['desktop' => ['label' => __('Desktop'), 'w' => 1200, 'h' => 700], 'mobile' => ['label' => __('Mobile'), 'w' => 800, 'h' => 800]]"
                                 label="{{ __('Open Graph Image') }}"
                             />
+                            <flux:error name="media.og_image.{{ $locale }}" />
                             <flux:switch
                                 wire:model="noindex"
                                 label="{{ __('Discourage search engines from indexing this record') }}"

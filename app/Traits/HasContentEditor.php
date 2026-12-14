@@ -159,9 +159,14 @@ trait HasContentEditor
         $codes = array_keys($this->activeLocales);
 
         foreach (array_keys($e->errors()) as $key) {
-            $locale = str($key)->afterLast('.')->value();
+            $segments = explode('.', $key);
+            $locale = end($segments);
 
-            if (in_array($locale, $codes, true)) {
+            if (! in_array($locale, $codes, true)) {
+                $locale = collect($segments)->first(fn (string $segment, int $index): bool => in_array($segment, $codes, true) && ctype_digit($segments[$index + 1] ?? ''));
+            }
+
+            if (is_string($locale) && in_array($locale, $codes, true)) {
                 $this->locale = $locale;
 
                 return;
@@ -232,6 +237,7 @@ trait HasContentEditor
             'published_at.after' => (string) __('The scheduled date must be in the future.'),
             'slugs.*.regex' => (string) __('Web addresses can only use lowercase letters, numbers and hyphens.'),
             'slugs.*.not_in' => (string) __('The site already uses this web address. Choose a different one.'),
+            'layout.customCss.max' => (string) __('Keep the custom CSS under 50,000 characters.'),
         ];
 
         return [$rules, $messages, $attributes];

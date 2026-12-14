@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\CreateCategoryAction;
+use App\Models\Locale;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -66,4 +67,21 @@ it('requires a name for the default locale', function (): void {
         ->set('name.en', '')
         ->call('update')
         ->assertHasErrors(['name.en']);
+});
+
+it('switches to the language of a name that is too long and names the field plainly', function (): void {
+    Locale::query()->where('code', 'fr')->update(['active' => true]);
+    cache()->forget('site-locales');
+
+    $category = resolve(CreateCategoryAction::class)->handle(['name' => ['en' => 'Old']]);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.categories-edit', ['category' => $category])
+        ->set('name.fr', str_repeat('n', 256))
+        ->call('update')
+        ->assertHasErrors(['name.fr' => 'max'])
+        ->assertSet('locale', 'fr')
+        ->assertSee('Keep the name under 255 characters.')
+        ->assertDontSee('The name.fr');
 });

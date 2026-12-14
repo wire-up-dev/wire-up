@@ -209,6 +209,37 @@ it('blocks removing a content type that still has records', function (): void {
     $this->assertModelExists($type);
 });
 
+it('refuses the delete when a type gains records after the dialog opened', function (): void {
+    $this->actingAsAdmin();
+    $type = RecordType::factory()->create();
+
+    $component = Livewire::test('pages::admin.settings-content-types');
+    $component->call('confirmRemove', $component->get('types.0._key'));
+
+    Record::factory()->create(['record_type_id' => $type->id]);
+
+    $component->call('removeType')
+        ->assertDispatched('toast-show', toastSays('This content type is still in use.'));
+
+    expect($component->get('types'))->toHaveCount(1);
+    $this->assertModelExists($type);
+});
+
+it('shows field type and help text errors with friendly wording', function (): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.settings-content-types')->call('addCustom');
+
+    $component->set('types.0.name', 'Guide')
+        ->set('types.0.slug_prefix', 'Guides')
+        ->set('types.0.fields', [['_key' => 'f1', 'key' => 'summary', 'label' => 'Summary', 'type' => 'not-a-type', 'help' => str_repeat('h', 501), 'options' => '', 'prefills' => null, 'record_type' => null, 'multiple' => false, 'placement' => 'main']])
+        ->call('update')
+        ->assertHasErrors(['types.0.slug_prefix', 'types.0.fields.0.type', 'types.0.fields.0.help'])
+        ->assertSee('Use lowercase letters, numbers and hyphens only.')
+        ->assertSee('The selected Summary type is invalid.')
+        ->assertSee('Keep the help text under 500 characters.');
+});
+
 it('allows a URL prefix that matches an existing page slug', function (): void {
     $this->actingAsAdmin();
 

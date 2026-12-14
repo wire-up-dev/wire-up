@@ -289,6 +289,11 @@ return new class extends Component
             'menus.*.items.*.*.url.regex' => $urlHint,
             'menus.*.items.*.*.icon_name.required_if' => __('Enter a Lucide icon name.'),
             'menus.*.items.*.*.icon_name.regex' => __('Use only lowercase letters, numbers and hyphens (e.g. shopping-cart).'),
+            'menus.*.items.*.max' => __('A menu can have up to :max items.'),
+            'menus.*.items.*.*.label.max' => __('Keep the label under :max characters.'),
+            'menus.*.items.*.*.url.max' => __('Keep the link under :max characters.'),
+            'menus.*.items.*.*.badge.max' => __('Keep the badge under :max characters.'),
+            'menus.*.name.max' => __('Keep the menu name under :max characters.'),
         ];
     }
 
@@ -306,6 +311,14 @@ return new class extends Component
             'menus.*.items.*.*.appearance' => __('appearance'),
             'menus.*.items.*.*.target' => __('target'),
             'menus.*.items.*.*.icon_name' => __('Lucide icon'),
+            'menus.*.items.*.*.icon' => __('icon'),
+            'menus.*.items.*.*.badge' => __('badge'),
+            'menus.*.items.*.*.badgeColor' => __('badge colour'),
+            'menus.*.items.*' => __('menu items'),
+            'menus.*.display.background' => __('background panel'),
+            'menus.*.display.position' => __('position'),
+            'menus.*.display.sticky' => __('sticky on scroll'),
+            'menus.*.display.mobile' => __('mobile display'),
         ];
     }
 

@@ -152,7 +152,13 @@ return new class extends Component
         ]);
 
         $service = $validated['serviceId'] ? $this->services()->firstWhere('id', (int) $validated['serviceId']) : null;
-        $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $validated['day'].' '.$validated['time'], $bookings->timezone());
+        $start = $bookings->localTime($validated['day'], $validated['time']);
+
+        if (! $start instanceof CarbonImmutable) {
+            $this->addError('time', __('That time doesn’t exist on that day because the clocks change.'));
+
+            return;
+        }
 
         try {
             $create->handle($service, $start, [

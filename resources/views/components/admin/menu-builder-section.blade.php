@@ -126,4 +126,6 @@
             </flux:button>
         @endunless
     </div>
+
+    <flux:error name="menus.{{ $index }}.items.{{ $locale }}" :deep="false" />
 </section>

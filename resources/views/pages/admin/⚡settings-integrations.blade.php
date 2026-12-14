@@ -83,6 +83,8 @@ return new class extends Component
                         >{{ $this->customCodeForm->body_scripts !== '' ? __('Edit body code') : __('Add body code') }}</flux:button>
                     </flux:modal.trigger>
                 </div>
+                <flux:error name="customCodeForm.head_scripts" />
+                <flux:error name="customCodeForm.body_scripts" />
             </div>
 
             <flux:modal name="site-head-scripts" class="w-full md:max-w-2xl">

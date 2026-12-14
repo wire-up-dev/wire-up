@@ -326,7 +326,16 @@ return new class extends Component
             $id = $this->types[$index]['id'];
 
             if ($id !== null) {
-                $delete->handle(RecordType::query()->findOrFail($id));
+                $recordType = RecordType::query()->findOrFail($id);
+
+                if ($recordType->isInUse() || $recordType->linkedFromOtherTypes() !== []) {
+                    Flux::modal('confirm-delete-type')->close();
+                    Flux::toast(__('This content type is still in use.'), variant: 'danger');
+
+                    return;
+                }
+
+                $delete->handle($recordType);
                 $this->dispatch('content-types-updated');
                 Flux::toast(__('Content type deleted.'), variant: 'success');
             }
@@ -589,6 +598,11 @@ return new class extends Component
             'types.*.fields.*.key.not_in' => __('That field key is reserved. Choose another.'),
             'types.*.fields.*.record_type.required_if' => __('Choose which content type this field links to.'),
             'types.*.fields.*.record_type.in' => __('Choose a saved content type to link to.'),
+            'types.*.slug_prefix.lowercase' => __('Use lowercase letters, numbers and hyphens only.'),
+            'types.*.name.max' => __('Keep the name under :max characters.'),
+            'types.*.translations.*.max' => __('Keep the name under :max characters.'),
+            'types.*.fields.*.label.max' => __('Keep the label under :max characters.'),
+            'types.*.fields.*.help.max' => __('Keep the help text under :max characters.'),
         ];
     }
 
@@ -601,6 +615,7 @@ return new class extends Component
 
         foreach ($this->types as $index => $type) {
             $attributes["types.$index.name"] = __('name');
+            $attributes["types.$index.translations.*"] = __('name');
             $attributes["types.$index.slug_prefix"] = __('URL prefix');
 
             foreach ($type['fields'] as $fieldIndex => $field) {
@@ -608,6 +623,11 @@ return new class extends Component
                 $attributes["types.$index.fields.$fieldIndex.key"] = __(':label key', ['label' => $label]);
                 $attributes["types.$index.fields.$fieldIndex.label"] = __('field :n label', ['n' => $fieldIndex + 1]);
                 $attributes["types.$index.fields.$fieldIndex.type"] = __(':label type', ['label' => $label]);
+                $attributes["types.$index.fields.$fieldIndex.help"] = __(':label help text', ['label' => $label]);
+                $attributes["types.$index.fields.$fieldIndex.options"] = __(':label options', ['label' => $label]);
+                $attributes["types.$index.fields.$fieldIndex.prefills"] = __(':label prefill', ['label' => $label]);
+                $attributes["types.$index.fields.$fieldIndex.placement"] = __(':label placement', ['label' => $label]);
+                $attributes["types.$index.fields.$fieldIndex.record_type"] = __(':label link', ['label' => $label]);
             }
         }
 

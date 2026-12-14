@@ -234,6 +234,16 @@ return new class extends Component
             'footer_credit.max' => __('Keep the credit under 80 characters.'),
             'footer_credit_url.url' => __('Enter a full web address that starts with https://.'),
             'footer_credit_url.max' => __('Use a web address under 255 characters.'),
+            'custom_css.max' => __('Keep the custom CSS under 50,000 characters.'),
+            'logo_header.id.exists' => __('The selected header logo is no longer available.'),
+            'logo_header_dark.id.exists' => __('The selected dark header logo is no longer available.'),
+            'logo_footer.id.exists' => __('The selected footer logo is no longer available.'),
+            'logo_footer_dark.id.exists' => __('The selected dark footer logo is no longer available.'),
+            'auth_image.id.exists' => __('The selected side image is no longer available.'),
+            'colors.*.required_if' => __('Pick a colour.'),
+            'colors.*.regex' => __('Enter a colour like #1a2b3c.'),
+            'colors_dark.*.required_if' => __('Pick a colour.'),
+            'colors_dark.*.regex' => __('Enter a colour like #1a2b3c.'),
         ]);
 
         $metadata = Arr::only($validated, ['theme', 'theme_dark', 'heading_font', 'body_font', 'heading_font_custom', 'body_font_custom', 'heading_size', 'body_size', 'radius', 'border_width', 'button_radius', 'body_leading', 'list_indent', 'container', 'container_width', 'gutter', 'block_spacing', 'block_space_top', 'page_transitions', 'header_layout', 'header_height', 'header_logo_height', 'header_transparent', 'header_sticky', 'header_theme_toggle', 'header_logo_size', 'header_nav_size', 'header_nav_hover', 'footer_layout', 'footer_transparent', 'auth_layout', 'auth_image_side']);
@@ -1221,34 +1231,46 @@ return new class extends Component
                 <flux:heading size="sm">{{ __('Logos') }}</flux:heading>
                 <flux:text class="!mt-1">{{ __('Add a dark-mode logo to swap it when the dark theme is active. Optional — the main logo is used when none is set.') }}</flux:text>
                 <div class="space-y-6">
-                    <livewire:admin.media-selector
-                        wire:model="logo_header"
-                        name="logo_header"
-                        type="image"
-                        :crops="['default' => ['label' => __('Header logo')]]"
-                        label="{{ __('Header logo') }}"
-                    />
-                    <livewire:admin.media-selector
-                        wire:model="logo_header_dark"
-                        name="logo_header_dark"
-                        type="image"
-                        :crops="['default' => ['label' => __('Header logo (dark)')]]"
-                        label="{{ __('Header logo — dark mode') }}"
-                    />
-                    <livewire:admin.media-selector
-                        wire:model="logo_footer"
-                        name="logo_footer"
-                        type="image"
-                        :crops="['default' => ['label' => __('Footer logo')]]"
-                        label="{{ __('Footer logo') }}"
-                    />
-                    <livewire:admin.media-selector
-                        wire:model="logo_footer_dark"
-                        name="logo_footer_dark"
-                        type="image"
-                        :crops="['default' => ['label' => __('Footer logo (dark)')]]"
-                        label="{{ __('Footer logo — dark mode') }}"
-                    />
+                    <div>
+                        <livewire:admin.media-selector
+                            wire:model="logo_header"
+                            name="logo_header"
+                            type="image"
+                            :crops="['default' => ['label' => __('Header logo')]]"
+                            label="{{ __('Header logo') }}"
+                        />
+                        <flux:error name="logo_header" />
+                    </div>
+                    <div>
+                        <livewire:admin.media-selector
+                            wire:model="logo_header_dark"
+                            name="logo_header_dark"
+                            type="image"
+                            :crops="['default' => ['label' => __('Header logo (dark)')]]"
+                            label="{{ __('Header logo — dark mode') }}"
+                        />
+                        <flux:error name="logo_header_dark" />
+                    </div>
+                    <div>
+                        <livewire:admin.media-selector
+                            wire:model="logo_footer"
+                            name="logo_footer"
+                            type="image"
+                            :crops="['default' => ['label' => __('Footer logo')]]"
+                            label="{{ __('Footer logo') }}"
+                        />
+                        <flux:error name="logo_footer" />
+                    </div>
+                    <div>
+                        <livewire:admin.media-selector
+                            wire:model="logo_footer_dark"
+                            name="logo_footer_dark"
+                            type="image"
+                            :crops="['default' => ['label' => __('Footer logo (dark)')]]"
+                            label="{{ __('Footer logo — dark mode') }}"
+                        />
+                        <flux:error name="logo_footer_dark" />
+                    </div>
                 </div>
             </div>
 
@@ -1312,13 +1334,16 @@ return new class extends Component
                 </flux:field>
 
                 <div x-cloak x-show="['split', 'split-card'].includes($wire.auth_layout)" class="space-y-6">
-                    <livewire:admin.media-selector
-                        wire:model="auth_image"
-                        name="auth_image"
-                        type="image"
-                        :crops="['default' => ['label' => __('Side image')]]"
-                        label="{{ __('Side image') }}"
-                    />
+                    <div>
+                        <livewire:admin.media-selector
+                            wire:model="auth_image"
+                            name="auth_image"
+                            type="image"
+                            :crops="['default' => ['label' => __('Side image')]]"
+                            label="{{ __('Side image') }}"
+                        />
+                        <flux:error name="auth_image" />
+                    </div>
 
                     <flux:select variant="listbox" wire:model="auth_image_side" :label="__('Image position')">
                         <flux:select.option value="left">{{ __('Left') }}</flux:select.option>
@@ -1338,6 +1363,7 @@ return new class extends Component
                         variant="filled"
                     >{{ $custom_css !== '' ? __('Edit custom CSS') : __('Add custom CSS') }}</flux:button>
                 </flux:modal.trigger>
+                <flux:error name="custom_css" />
             </div>
 
             <flux:modal name="site-custom-css" class="w-full md:max-w-2xl">

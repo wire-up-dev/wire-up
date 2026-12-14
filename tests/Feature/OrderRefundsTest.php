@@ -99,6 +99,17 @@ it('opens the refund form straight from the orders list', function (): void {
         ->assertDontSee(__('Put the items back in stock'));
 });
 
+it('keeps the refund form closed for staff who may only view orders', function (): void {
+    $order = refundableOrder();
+    $role = Role::factory()->create(['abilities' => ['orders.view']]);
+
+    $this->actingAs(User::factory()->role($role)->create(['active' => true]));
+
+    Livewire::withQueryParams(['refund' => '1'])
+        ->test('pages::admin.orders-show', ['order' => $order])
+        ->assertSet('showRefund', false);
+});
+
 it('shows what stripe said when a refund fails', function (): void {
     stripe()->fail('POST', '/v1/refunds', 'Charge has already been refunded', 400);
     $order = refundableOrder();

@@ -496,6 +496,16 @@ it('saves the stock of a sellable record', function (): void {
     expect($record->refresh()->stock)->toBe(12);
 });
 
+it('shows the stock field on a sellable type without custom fields', function (): void {
+    $type = RecordType::factory()->create(['sellable' => true, 'fields' => []]);
+    $record = makeRecord($type);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.records-edit', ['recordType' => $type, 'record' => $record])
+        ->assertSeeHtml('wire:model="stock"');
+});
+
 it('stops tracking stock when the field is emptied', function (): void {
     $type = RecordType::factory()->sellable()->create();
     $record = makeRecord($type);

@@ -125,6 +125,8 @@
         </flux:navbar>
 
         <flux:navbar scrollable class="hidden w-full md:flex">
+            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+
             @yield('header-content')
             <flux:spacer />
             <livewire:admin.editing-presence />

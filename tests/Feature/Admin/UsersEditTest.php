@@ -270,6 +270,21 @@ it('validates password confirmation', function (): void {
     $response->assertHasErrors(['password']);
 });
 
+it('saves nothing when the new password is rejected', function (): void {
+    $user = User::factory()->create(['name' => 'Original Name']);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.users-edit', ['user' => $user])
+        ->set('name', 'Changed Name')
+        ->set('password', 'newpassword123')
+        ->set('password_confirmation', 'differentpassword')
+        ->call('update')
+        ->assertHasErrors(['password']);
+
+    expect($user->fresh()->name)->toBe('Original Name');
+});
+
 it('validates password strength', function (): void {
     $user = User::factory()->create();
 
@@ -628,7 +643,8 @@ it('cannot demote the only full-access user who can still sign in', function ():
         ->test('pages::admin.users-edit', ['user' => $owner])
         ->set('roleId', Role::query()->where('key', 'editor')->value('id'))
         ->call('update')
-        ->assertHasErrors('roleId');
+        ->assertHasErrors('roleId')
+        ->assertSee('The site must keep at least one full-access role.');
 
     expect($owner->fresh()->role->key)->toBe('owner');
 });

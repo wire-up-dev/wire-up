@@ -167,6 +167,18 @@ it('persists and trims the custom head and body code on update', function (): vo
         ->and(Settings::get('body_scripts'))->toBe('<script>chat()</script>');
 });
 
+it('shows a too-long custom code error outside its closed dialog', function (): void {
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-integrations')
+        ->set('customCodeForm.head_scripts', str_repeat('a', 50001))
+        ->call('updateCustomCode')
+        ->assertHasErrors(['customCodeForm.head_scripts' => 'max'])
+        ->assertSee('Keep the head code under 50,000 characters.');
+
+    expect(Settings::get('head_scripts'))->toBeNull();
+});
+
 it('disconnects an integration by clearing its credential', function (): void {
     Settings::set([
         'pexels_api_key' => 'existing',

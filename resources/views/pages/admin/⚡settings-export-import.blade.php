@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\File;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -33,6 +34,19 @@ return new class extends Component
      */
     public ?array $inspection = null;
 
+    #[Locked]
+    public ?string $inspectedPath = null;
+
+    public function updatedBundle(): void
+    {
+        $this->forgetInspection();
+    }
+
+    public function updatedServerPath(): void
+    {
+        $this->forgetInspection();
+    }
+
     public function maxUploadKilobytes(): int
     {
         return UploadLimit::cappedKilobytes(UploadLimit::VIDEO_MAX_KILOBYTES);
@@ -48,7 +62,7 @@ return new class extends Component
 
     public function refreshState(): void
     {
-        $this->inspection = null;
+        $this->forgetInspection();
     }
 
     public function export(SiteExporter $exporter): StreamedResponse
@@ -86,8 +100,9 @@ return new class extends Component
 
         try {
             $this->inspection = $importer->inspect($path);
+            $this->inspectedPath = $path;
         } catch (Throwable $exception) {
-            $this->inspection = null;
+            $this->forgetInspection();
 
             Flux::toast($exception->getMessage(), variant: 'danger');
         }
@@ -105,9 +120,13 @@ return new class extends Component
             return;
         }
 
-        $path = $this->resolveBundlePath();
+        $path = $this->inspectedPath;
 
-        if ($path === null) {
+        if ($this->inspection === null || $this->inspection['problems'] !== [] || $path === null || ! File::isFile($path)) {
+            $this->forgetInspection();
+            Flux::modal('confirm-import')->close();
+            Flux::toast(__('Check the bundle again before importing it.'), variant: 'warning');
+
             return;
         }
 
@@ -117,7 +136,7 @@ return new class extends Component
 
         dispatch(new RunSiteImport($stored, auth()->id(), deleteBundle: true));
 
-        $this->inspection = null;
+        $this->forgetInspection();
         $this->bundle = null;
 
         Flux::modal('confirm-import')->close();
@@ -135,6 +154,12 @@ return new class extends Component
         return $this->view()
             ->title(__('Export / Import'))
             ->layout('layouts::admin');
+    }
+
+    private function forgetInspection(): void
+    {
+        $this->inspection = null;
+        $this->inspectedPath = null;
     }
 
     private function resolveBundlePath(): ?string

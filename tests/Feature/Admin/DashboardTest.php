@@ -197,7 +197,7 @@ it('shows who edited an item in recent activity when multiple staff exist', func
 
     Livewire::test('pages::admin.dashboard')
         ->assertSee('Team Item')
-        ->assertSee('by Grace Hopper');
+        ->assertSee('· by Grace Hopper');
 });
 
 it('hides the editor in recent activity when only one staff user exists', function (): void {

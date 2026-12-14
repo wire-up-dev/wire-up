@@ -202,7 +202,8 @@ it('rejects a favicon referencing a non-existent media id', function (): void {
         ->set('title.en', 'Valid Title')
         ->set('favicon', ['id' => 999999])
         ->call('update')
-        ->assertHasErrors(['favicon.id']);
+        ->assertHasErrors(['favicon.id'])
+        ->assertSee('The selected favicon is no longer available.');
 });
 
 it('builds the favicon url from the saved item so it resolves through the image pipeline', function (): void {

@@ -123,6 +123,7 @@ return new class extends Component
         [$rules, $messages, $attributes] = $this->contentValidation($this->page, '', (string) __('Choose a date to schedule this page.'));
 
         $rules = [...$rules, ...ContentRules::mediaItems('og_image')];
+        $messages = [...$messages, ...ContentRules::mediaItemMessages('og_image', (string) __('Open Graph image'))];
 
         try {
             $validated = $this->validate($rules, $messages, $attributes);
@@ -522,13 +523,19 @@ return new class extends Component
                             :multi-locale="count($activeLocales) > 1"
                             label="{{ __('Description') }}"
                         />
-                        <livewire:admin.media-selector
-                            wire:model="og_image.{{ $locale }}"
-                            type="image"
-                            name="og_image"
-                            :crops="['desktop' => ['label' => __('Desktop'), 'w' => 1200, 'h' => 700], 'mobile' => ['label' => __('Mobile'), 'w' => 800, 'h' => 800]]"
-                            label="{{ __('Open Graph Image') }}"
-                        />
+                        <div>
+                            <livewire:admin.media-selector
+                                wire:model="og_image.{{ $locale }}"
+                                wire:key="page-og-image-{{ $locale }}"
+                                type="image"
+                                name="og_image"
+                                :locale="$locale"
+                                :multi-locale="count($activeLocales) > 1"
+                                :crops="['desktop' => ['label' => __('Desktop'), 'w' => 1200, 'h' => 700], 'mobile' => ['label' => __('Mobile'), 'w' => 800, 'h' => 800]]"
+                                label="{{ __('Open Graph Image') }}"
+                            />
+                            <flux:error name="og_image.{{ $locale }}" />
+                        </div>
 
                         <flux:switch
                             wire:model="noindex"

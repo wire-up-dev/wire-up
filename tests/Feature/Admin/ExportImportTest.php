@@ -199,6 +199,7 @@ it('stages a copy of the bundle so the original is left alone', function (): voi
 
     Livewire::test('pages::admin.settings-export-import')
         ->set('serverPath', $bundle)
+        ->call('inspect')
         ->call('startImport');
 
     expect(File::exists($bundle))->toBeTrue()
@@ -211,13 +212,13 @@ it('does not leave the uploaded bundle on disk after staging it', function (): v
     $this->actingAsAdmin();
 
     $component = Livewire::test('pages::admin.settings-export-import')
-        ->set('bundle', UploadedFile::fake()->create('site.zip', 8));
+        ->set('bundle', UploadedFile::fake()->createWithContent('site.zip', File::get(screenBundle())));
 
     $upload = (string) $component->get('bundle')->getRealPath();
 
     expect(File::exists($upload))->toBeTrue();
 
-    $component->call('startImport');
+    $component->call('inspect')->call('startImport');
 
     expect(File::exists($upload))->toBeFalse()
         ->and(File::glob(config()->string('wireup.transfer_path').'/import-*.zip'))->toHaveCount(1);
@@ -234,6 +235,26 @@ it('refuses to start a second import while one is running', function (): void {
     Livewire::test('pages::admin.settings-export-import')
         ->set('serverPath', $bundle)
         ->call('startImport');
+
+    Queue::assertNothingPushed();
+});
+
+it('will not import a bundle other than the one that was checked', function (): void {
+    Queue::fake();
+
+    $checked = screenBundle('checked.zip');
+    $other = screenBundle('other.zip');
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.settings-export-import')
+        ->set('serverPath', $checked)
+        ->call('inspect')
+        ->assertNotSet('inspection', null)
+        ->set('serverPath', $other)
+        ->assertSet('inspection', null)
+        ->call('startImport')
+        ->assertDispatched('toast-show', toastSays('Check the bundle again before importing it.'));
 
     Queue::assertNothingPushed();
 });

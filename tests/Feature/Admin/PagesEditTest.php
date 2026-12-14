@@ -256,6 +256,38 @@ it('switches to the locale that has a validation error on save', function (): vo
         ->assertSet('locale', 'fr');
 });
 
+it('switches to the language of a missing Open Graph image and says it is gone', function (): void {
+    Locale::query()->where('code', 'fr')->update(['active' => true]);
+    cache()->forget('site-locales');
+
+    $page = Page::factory()->create(['status' => ContentStatus::DRAFT]);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.pages-edit', ['page' => $page])
+        ->set('title.en', 'English title')
+        ->set('slugs.en', 'english-title')
+        ->set('og_image.fr', [['id' => 999999]])
+        ->call('update')
+        ->assertHasErrors(['og_image.fr.0.id'])
+        ->assertSet('locale', 'fr')
+        ->assertSee('The selected Open Graph image is no longer available.');
+});
+
+it('shows a too-long custom CSS error outside its closed dialog', function (): void {
+    $page = Page::factory()->create();
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.pages-edit', ['page' => $page])
+        ->set('title.en', 'English title')
+        ->set('slugs.en', 'english-title')
+        ->set('layout.customCss', str_repeat('a', 50001))
+        ->call('update')
+        ->assertHasErrors(['layout.customCss' => 'max'])
+        ->assertSee('Keep the custom CSS under 50,000 characters.');
+});
+
 it('requires a scheduled date when status is scheduled', function (): void {
     $page = Page::factory()->create(['status' => ContentStatus::DRAFT]);
 

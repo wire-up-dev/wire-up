@@ -185,6 +185,13 @@ final readonly class BookingService
             ->values();
     }
 
+    public function localTime(string $day, string $time): ?CarbonImmutable
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $day.' '.$time, $this->timezone());
+
+        return $start instanceof CarbonImmutable && $start->format('Y-m-d H:i') === $day.' '.$time ? $start : null;
+    }
+
     public function formatTime(CarbonImmutable $instant, string $timezone, string $locale): string
     {
         return $instant->setTimezone($timezone)->locale($locale)->isoFormat('dddd D MMMM YYYY, LT');

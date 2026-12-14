@@ -91,6 +91,10 @@ return new class extends Component
             'hours.*.*.start.*' => __('Use a start time on a 5-minute step, like 09:00 or 09:15.'),
             'hours.*.*.end.*' => __('Use an end time on a 5-minute step, like 17:00, or 24:00 for midnight.'),
             'closed.*.to.after_or_equal' => __('The last closed day can’t be before the first.'),
+            'closed.*.from.required' => __('Pick the first closed day.'),
+            'closed.*.from.date_format' => __('Pick the first closed day.'),
+            'closed.*.to.required' => __('Pick the last closed day.'),
+            'closed.*.to.date_format' => __('Pick the last closed day.'),
         ], [
             'daysAhead' => __('days ahead'),
             'closed.*.from' => __('first closed day'),
@@ -276,6 +280,7 @@ return new class extends Component
                         wire:click="removeClosed({{ $index }})"
                         :aria-label="__('Remove')"
                     />
+                    <flux:error name="closed.{{ $index }}.from" class="w-full" />
                     <flux:error name="closed.{{ $index }}.to" class="w-full" />
                 </div>
             @endforeach

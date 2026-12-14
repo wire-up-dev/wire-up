@@ -201,7 +201,7 @@ return new class extends Component
                         class="underline"
                         href="{{ route('admin.pages-edit', $submission->page->id) }}"
                         wire:navigate
-                    >{{ $submission->page->title }}</a>
+                    >{{ $submission->page->title ?: __('Untitled') }}</a>
                 @endif
             </flux:text>
         </div>

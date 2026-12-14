@@ -128,6 +128,17 @@ it('marks a submission read when its detail page is opened', function (): void {
     expect($submission->fresh()->read_at)->not->toBeNull();
 });
 
+it('links to an untitled page by a placeholder name', function (): void {
+    $page = Page::factory()->create(['title' => ['en' => '']]);
+    $submission = Submission::factory()->for($page)->create();
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.inbox-show', ['submission' => $submission])
+        ->assertSeeHtml('href="'.route('admin.pages-edit', $page->id).'"')
+        ->assertSee('Untitled');
+});
+
 it('shows submission details including custom field values', function (): void {
     $submission = Submission::factory()->create([
         'name' => 'Ada Lovelace',

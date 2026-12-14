@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Services\RecentlyVisited;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -61,7 +63,17 @@ return new class extends Component
             $rules["name.$locale"] ??= ['nullable', 'string', 'max:255'];
         }
 
-        $this->validate($rules, [], ["name.$default" => __('name')]);
+        try {
+            $this->validate($rules, ['name.*.max' => __('Keep the name under :max characters.')], ['name.*' => __('name')]);
+        } catch (ValidationException $exception) {
+            $erroredLocale = Str::after((string) array_key_first($exception->errors()), 'name.');
+
+            if (array_key_exists($erroredLocale, $this->activeLocales)) {
+                $this->locale = $erroredLocale;
+            }
+
+            throw $exception;
+        }
 
         $action->handle($this->category, ['name' => $this->name]);
 

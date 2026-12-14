@@ -136,6 +136,31 @@ it('cancels and moves a booking from its page', function (): void {
     expect(Activity::query()->where('event', ActivityEvent::BOOKING_CANCELLED)->count())->toBe(1);
 });
 
+it('refuses a time the clocks skip instead of shifting it', function (): void {
+    Settings::set(['booking_timezone' => 'America/Toronto']);
+    $booking = Booking::factory()->claimed()->create(['starts_at' => CarbonImmutable::parse('2026-11-18 15:00', 'UTC')]);
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.bookings-index')
+        ->call('openAdd')
+        ->set('day', '2027-03-14')
+        ->set('time', '02:30')
+        ->set('duration', 30)
+        ->call('add')
+        ->assertHasErrors('time')
+        ->assertSee('That time doesn’t exist on that day because the clocks change.');
+
+    Livewire::test('pages::admin.bookings-show', ['booking' => $booking])
+        ->call('openReschedule')
+        ->set('day', '2027-03-14')
+        ->set('time', '02:30')
+        ->call('reschedule')
+        ->assertHasErrors('time');
+
+    expect(Booking::query()->count())->toBe(1)
+        ->and($booking->refresh()->starts_at->format('Y-m-d H:i'))->toBe('2026-11-18 15:00');
+});
+
 it('refuses to move a booking onto taken time', function (): void {
     $booking = Booking::factory()->claimed()->create(['starts_at' => CarbonImmutable::parse('2026-11-18 10:00', 'UTC')]);
     Booking::factory()->claimed()->create(['starts_at' => CarbonImmutable::parse('2026-11-18 12:00', 'UTC')]);
