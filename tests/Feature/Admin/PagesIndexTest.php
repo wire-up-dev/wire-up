@@ -334,7 +334,7 @@ it('asks which category before adding pages to one', function (): void {
         ->set('selected', [(string) $page->id])
         ->call('addSelectedToCategory')
         ->assertHasErrors(['bulkCategoryId' => 'required'])
-        ->assertSee('The category field is required.');
+        ->assertSee('Choose a category.');
 
     expect($page->categories()->exists())->toBeFalse();
 });

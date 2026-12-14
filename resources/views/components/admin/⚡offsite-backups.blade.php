@@ -49,6 +49,7 @@ return new class extends Component
 
         $this->validate(
             ['keep' => ['required', 'integer', 'min:1', 'max:100']],
+            ['keep.*' => __('Keep between 1 and 100 copies.')],
             attributes: ['keep' => __('copies to keep')],
         );
 

@@ -26,7 +26,7 @@ return new class extends Component
 
     public ?TemporaryUploadedFile $bundle = null;
 
-    #[Validate(['nullable', 'string', 'max:1024'])]
+    #[Validate(['nullable', 'string', 'max:1024'], message: ['serverPath.max' => 'The path is too long.'])]
     public string $serverPath = '';
 
     /**
@@ -165,7 +165,11 @@ return new class extends Component
     private function resolveBundlePath(): ?string
     {
         if ($this->bundle instanceof TemporaryUploadedFile) {
-            $this->validate(['bundle' => ['file', 'mimes:zip', 'max:'.$this->maxUploadKilobytes()]]);
+            $this->validate(['bundle' => ['file', 'mimes:zip', 'max:'.$this->maxUploadKilobytes()]], [
+                'bundle.file' => __('Choose a .zip bundle.'),
+                'bundle.mimes' => __('Choose a .zip bundle.'),
+                'bundle.max' => __('The bundle is larger than this server accepts. Copy it onto the server and give its path instead.'),
+            ]);
 
             return $this->bundle->getRealPath();
         }

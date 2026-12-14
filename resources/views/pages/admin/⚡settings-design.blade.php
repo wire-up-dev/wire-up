@@ -225,7 +225,34 @@ return new class extends Component
             $rules["colors_dark.$slot"] = [$presence, 'string', 'regex:/^#[0-9a-fA-F]{6}$/'];
         }
 
+        $selectOne = __('Select one of the options.');
+
         $validated = $this->validate($rules, [
+            'theme.*' => $selectOne,
+            'heading_font.*' => $selectOne,
+            'body_font.*' => $selectOne,
+            'heading_size.*' => $selectOne,
+            'body_size.*' => $selectOne,
+            'body_leading.*' => $selectOne,
+            'list_indent.*' => $selectOne,
+            'radius.*' => $selectOne,
+            'button_radius.*' => $selectOne,
+            'border_width.*' => $selectOne,
+            'container.*' => $selectOne,
+            'block_spacing.*' => $selectOne,
+            'header_layout.*' => $selectOne,
+            'header_logo_size.*' => $selectOne,
+            'header_nav_size.*' => $selectOne,
+            'header_nav_hover.*' => $selectOne,
+            'footer_layout.*' => $selectOne,
+            'auth_layout.*' => $selectOne,
+            'auth_image_side.*' => $selectOne,
+            'heading_font_custom.max' => __('Keep the font name under :max characters.'),
+            'body_font_custom.max' => __('Keep the font name under :max characters.'),
+            'container_width.*' => __('Enter a content width between :min and :max pixels.', ['min' => config()->integer('theme.container_width_min'), 'max' => config()->integer('theme.container_width_max')]),
+            'gutter.*' => __('Enter a side gutter between :min and :max pixels.', ['min' => config()->integer('theme.gutter_min'), 'max' => config()->integer('theme.gutter_max')]),
+            'header_height.*' => __('Enter a header height between :min and :max pixels.', ['min' => config()->integer('theme.header_height_min'), 'max' => config()->integer('theme.header_height_max')]),
+            'header_logo_height.*' => __('Enter a logo height between :min and :max pixels.', ['min' => config()->integer('theme.header_logo_height_min'), 'max' => config()->integer('theme.header_logo_height_max')]),
             'heading_font_custom.required_if' => __('Enter the Google font name for the heading.'),
             'body_font_custom.required_if' => __('Enter the Google font name for the body.'),
             'heading_font_custom.regex' => __('Use only letters, numbers and spaces for the font name.'),

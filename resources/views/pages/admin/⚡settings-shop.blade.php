@@ -69,7 +69,13 @@ return new class extends Component
             'rates.*.amount' => ['required', 'numeric', 'min:0', 'max:100000'],
             'automaticTax' => ['boolean'],
             'pricesIncludeTax' => ['boolean'],
-        ], attributes: [
+        ], [
+            'countries.*.in' => __('Choose countries from the list.'),
+            'rates.max' => __('Add at most :max shipping rates.'),
+            'rates.*.name.required' => __('Enter a name for this rate.'),
+            'rates.*.name.max' => __('Keep the rate name under :max characters.'),
+            'rates.*.amount.*' => __('Enter a price from 0 to 100,000.'),
+        ], [
             'countries.*' => __('country'),
             'rates.*.name' => __('rate name'),
             'rates.*.amount' => __('rate price'),

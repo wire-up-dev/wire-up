@@ -82,6 +82,19 @@ it('explains hours and closed days that do not work', function (): void {
         ->assertSee('Pick the first closed day.');
 });
 
+it('names the allowed range when a booking rule is out of bounds', function (): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.settings-bookings')
+        ->set('notice', 9999)
+        ->set('daysAhead', 0)
+        ->call('update')
+        ->assertHasErrors(['notice', 'daysAhead']);
+
+    expect($component->errors()->first('notice'))->toBe('Enter a whole number from 0 to 720.')
+        ->and($component->errors()->first('daysAhead'))->toBe('Enter a whole number from 1 to 365.');
+});
+
 it('makes a private calendar link and can replace it', function (): void {
     $this->actingAsAdmin();
 

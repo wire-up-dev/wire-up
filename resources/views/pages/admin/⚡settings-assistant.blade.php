@@ -51,7 +51,15 @@ return new class extends Component
             'guides.*.title' => ['required', 'string', 'max:60'],
             'guides.*.description' => ['required', 'string', 'max:300'],
             'guides.*.instructions' => ['required', 'string', 'max:20000'],
-        ], attributes: [
+        ], [
+            'guides.max' => __('Add at most :max guides.'),
+            'guides.*.title.required' => __('Give this guide a name.'),
+            'guides.*.title.max' => __('Keep the name under :max characters.'),
+            'guides.*.description.required' => __('Say when the assistant should use this guide.'),
+            'guides.*.description.max' => __('Keep this under :max characters.'),
+            'guides.*.instructions.required' => __('Enter the instructions.'),
+            'guides.*.instructions.max' => __('Keep the instructions under :max characters.'),
+        ], [
             'guides.*.title' => __('name'),
             'guides.*.description' => __('when to use it'),
             'guides.*.instructions' => __('instructions'),

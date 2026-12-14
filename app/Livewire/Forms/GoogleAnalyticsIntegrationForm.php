@@ -42,6 +42,10 @@ final class GoogleAnalyticsIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'google_analytics_id.required' => __('Enter your Google Analytics measurement ID.'),
+            'google_analytics_id.max' => __('Enter a valid Google Analytics measurement ID, like G-XXXXXXXXXX.'),
+            'google_analytics_property_id.max' => __('Enter the numeric GA4 property ID, like 123456789.'),
+            'google_analytics_credentials.max' => __('Paste the full service account JSON key file.'),
             'google_analytics_id.regex' => __('Enter a valid Google Analytics measurement ID, like G-XXXXXXXXXX.'),
             'google_analytics_property_id.regex' => __('Enter the numeric GA4 property ID, like 123456789.'),
             'google_analytics_property_id.required_with' => __('Add the property ID to enable analytics reports.'),

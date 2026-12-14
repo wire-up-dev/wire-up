@@ -151,7 +151,10 @@ return new class extends Component
             'frequency' => ['required', 'in:daily,weekly'],
             'keep' => ['required', 'integer', 'min:1', 'max:30'],
             'includeFiles' => ['boolean'],
-        ], [], [
+        ], [
+            'frequency.*' => __('Choose daily or weekly.'),
+            'keep.*' => __('Keep between 1 and 30 backups.'),
+        ], [
             'frequency' => __('how often'),
             'keep' => __('backups to keep'),
         ]);

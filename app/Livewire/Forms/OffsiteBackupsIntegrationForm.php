@@ -41,6 +41,15 @@ final class OffsiteBackupsIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'offsite_endpoint.max' => __('Enter the endpoint as a full address, like https://example.r2.cloudflarestorage.com.'),
+            'offsite_region.max' => __('Enter the region exactly as your storage provider shows it, like auto or us-east-1.'),
+            'offsite_bucket.required' => __('Enter the bucket name.'),
+            'offsite_bucket.max' => __('Enter the bucket name exactly as your storage provider shows it.'),
+            'offsite_folder.max' => __('Use only letters, numbers, dots, dashes and slashes in the folder.'),
+            'offsite_access_key.required' => __('Enter the access key ID.'),
+            'offsite_access_key.max' => __('The access key ID is too long.'),
+            'offsite_secret_key.required' => __('Enter the secret access key.'),
+            'offsite_secret_key.max' => __('The secret access key is too long.'),
             'offsite_endpoint.url' => __('Enter the endpoint as a full address, like https://example.r2.cloudflarestorage.com.'),
             'offsite_endpoint.regex' => __('Enter the endpoint as a full address, like https://example.r2.cloudflarestorage.com.'),
             'offsite_region.regex' => __('Enter the region exactly as your storage provider shows it, like auto or us-east-1.'),

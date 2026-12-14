@@ -95,7 +95,13 @@ return new class extends Component
             'require_two_factor' => ['boolean'],
             'page_cache' => ['boolean'],
         ], [
+            'languages.required' => __('Select at least one language.'),
+            'languages.min' => __('Select at least one language.'),
+            'languages.*.exists' => __('Choose languages from the list.'),
+            'home_page_id.*' => __('Select a homepage.'),
             'contact_email.email' => __('Enter a valid communication email address.'),
+            'contact_email.max' => __('Enter a valid communication email address.'),
+            'currency.*' => __('Select a currency.'),
         ], [
             'contact_email' => __('communication email'),
         ]);

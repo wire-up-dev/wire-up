@@ -23,6 +23,17 @@ final class PexelsIntegrationForm extends Form
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'pexels_api_key.required' => __('Enter your Pexels API key.'),
+            'pexels_api_key.max' => __('The key is too long.'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function validationAttributes(): array
     {
         return [

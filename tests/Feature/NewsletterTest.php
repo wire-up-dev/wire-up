@@ -484,6 +484,22 @@ it('checks that the Kit form exists when testing', function (): void {
         ->assertDispatched('toast-show', toastSays('Kit has no form with the ID 999.'));
 });
 
+it('asks for the ID each service calls it', function (string $provider, string $message): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('admin.integrations.newsletter')
+        ->set('form.newsletter_provider', $provider)
+        ->set('form.newsletter_api_key', $provider === 'mailchimp' ? mailchimpKey() : 'kit_live_key')
+        ->set('form.newsletter_list_id', '')
+        ->call('connect')
+        ->assertHasErrors('form.newsletter_list_id');
+
+    expect($component->errors()->first('form.newsletter_list_id'))->toBe($message);
+})->with([
+    'Kit' => ['kit', 'Enter the form ID.'],
+    'Mailchimp' => ['mailchimp', 'Enter the audience ID.'],
+]);
+
 it('connects Buttondown without a list ID', function (): void {
     $this->actingAsAdmin();
     Http::fake(['api.buttondown.com/v1/newsletters' => Http::response(['results' => [['name' => 'Weekly notes']]])]);

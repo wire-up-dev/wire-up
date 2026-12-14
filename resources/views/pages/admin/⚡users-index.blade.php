@@ -116,7 +116,7 @@ return new class extends Component
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'roleId' => ['required', Rule::in($this->assignableRoles()->pluck('id'))],
-        ]);
+        ], ['roleId.*' => __('Choose a role.')]);
 
         $role = Role::query()->findOrFail($validated['roleId']);
 

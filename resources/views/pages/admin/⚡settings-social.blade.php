@@ -38,7 +38,7 @@ return new class extends Component
             'variant' => ['required', Rule::in(array_keys(config()->array('social.icon_variants')))],
         ];
 
-        $messages = [];
+        $messages = ['variant.*' => __('Select an icon style.')];
 
         foreach (config()->array('social.platforms') as $platform => $details) {
             $rules["links.$platform"] = ['nullable', 'url', 'max:255'];

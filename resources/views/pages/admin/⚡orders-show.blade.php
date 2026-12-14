@@ -37,7 +37,11 @@ return new class extends Component
     {
         $this->authorize('orders.edit');
 
-        $this->validate(['refundAmount' => ['required', 'numeric', 'min:0.01']], attributes: ['refundAmount' => __('amount')]);
+        $this->validate(
+            ['refundAmount' => ['required', 'numeric', 'min:0.01']],
+            ['refundAmount.*' => __('Enter an amount up to what is left to refund.')],
+            ['refundAmount' => __('amount')],
+        );
 
         try {
             $action->handle($this->order, (int) round((float) $this->refundAmount * 10 ** $this->decimals()), $this->restock);

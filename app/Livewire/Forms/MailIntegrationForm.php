@@ -48,6 +48,21 @@ final class MailIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'mail_provider.required' => __('Choose a provider.'),
+            'mail_provider.in' => __('Choose a provider.'),
+            'mail_host.required' => __('Enter the SMTP host.'),
+            'mail_host.max' => __('Enter a valid SMTP host, like smtp.example.com.'),
+            'mail_port.required' => __('Enter a port between 1 and 65535.'),
+            'mail_port.integer' => __('Enter a port between 1 and 65535.'),
+            'mail_username.required' => __('Enter the username.'),
+            'mail_username.max' => __('The username is too long.'),
+            'mail_password.required' => __('Enter the password or API key.'),
+            'mail_password.max' => __('The password or API key is too long.'),
+            'mail_encryption.required' => __('Encryption must be TLS or SSL.'),
+            'mail_from_address.required' => __('Enter a valid From email address.'),
+            'mail_from_address.max' => __('Enter a valid From email address.'),
+            'mail_from_name.required' => __('Enter the From name.'),
+            'mail_from_name.max' => __('Keep the From name under :max characters.'),
             'mail_host.regex' => __('Enter a valid SMTP host, like smtp.example.com.'),
             'mail_port.between' => __('Enter a port between 1 and 65535.'),
             'mail_encryption.in' => __('Encryption must be TLS or SSL.'),

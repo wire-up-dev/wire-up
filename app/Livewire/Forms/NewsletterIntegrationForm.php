@@ -41,6 +41,12 @@ final class NewsletterIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'newsletter_provider.required' => __('Choose a newsletter service.'),
+            'newsletter_provider.in' => __('Choose a newsletter service.'),
+            'newsletter_api_key.required' => __('Enter the API key.'),
+            'newsletter_api_key.max' => __('Paste the API key exactly as :provider shows it.', ['provider' => $this->providerName()]),
+            'newsletter_list_id.required' => $this->newsletter_provider === 'kit' ? __('Enter the form ID.') : __('Enter the audience ID.'),
+            'newsletter_list_id.max' => __('Paste the ID exactly as :provider shows it.', ['provider' => $this->providerName()]),
             'newsletter_api_key.regex' => $this->newsletter_provider === 'mailchimp'
                 ? __('Paste the whole Mailchimp API key, including the part after the dash.')
                 : __('Paste the API key exactly as :provider shows it.', ['provider' => $this->providerName()]),

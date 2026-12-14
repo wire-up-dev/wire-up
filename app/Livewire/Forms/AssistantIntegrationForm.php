@@ -30,6 +30,21 @@ final class AssistantIntegrationForm extends Form
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'ai_provider.required' => __('Choose a provider.'),
+            'ai_provider.in' => __('Choose a provider.'),
+            'ai_api_key.required' => __('Enter the API key.'),
+            'ai_api_key.max' => __('The key is too long.'),
+            'ai_model.required' => __('Choose a model.'),
+            'ai_model.max' => __('The model name is too long.'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function validationAttributes(): array
     {
         return [

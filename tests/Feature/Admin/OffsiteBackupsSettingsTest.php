@@ -93,8 +93,8 @@ it('explains what is wrong with the storage details', function (string $field, m
     'bucket with spaces' => ['form.offsite_bucket', 'my bucket', 'Enter the bucket name exactly as your storage provider shows it.'],
     'folder escaping upwards' => ['form.offsite_folder', '../other-site', 'Use only letters, numbers, dots, dashes and slashes in the folder.'],
     'folder with spaces' => ['form.offsite_folder', 'my folder', 'Use only letters, numbers, dots, dashes and slashes in the folder.'],
-    'missing access key' => ['form.offsite_access_key', '', 'The access key ID field is required.'],
-    'too many copies' => ['keep', 101, 'The copies to keep field must not be greater than 100.'],
+    'missing access key' => ['form.offsite_access_key', '', 'Enter the access key ID.'],
+    'too many copies' => ['keep', 101, 'Keep between 1 and 100 copies.'],
 ]);
 
 it('tests the typed storage details without saving them', function (): void {

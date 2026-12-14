@@ -32,6 +32,10 @@ final class StripeIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'stripe_publishable_key.required' => __('Enter your Stripe publishable key.'),
+            'stripe_publishable_key.max' => __('The key is too long.'),
+            'stripe_secret_key.max' => __('The key is too long.'),
+            'stripe_webhook_secret.max' => __('The key is too long.'),
             'stripe_publishable_key.regex' => __('The publishable key starts with pk_test_ or pk_live_.'),
             'stripe_secret_key.regex' => __('The secret key starts with sk_ or rk_, followed by test_ or live_.'),
             'stripe_webhook_secret.regex' => __('The signing secret starts with whsec_.'),

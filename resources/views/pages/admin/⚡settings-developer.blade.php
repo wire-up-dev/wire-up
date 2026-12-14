@@ -41,6 +41,8 @@ return new class extends Component
             'error_report_email' => ['nullable', 'string', 'email:rfc', 'max:255'],
             'error_report_slack_webhook_url' => ['nullable', 'string', 'max:500', 'url', 'regex:#^https://hooks\.slack\.com/#'],
         ], [
+            'error_report_email.max' => __('The email address is too long.'),
+            'error_report_slack_webhook_url.max' => __('Enter a valid Slack incoming webhook URL.'),
             'error_report_email.email' => __('Enter a valid email address.'),
             'error_report_slack_webhook_url.url' => __('Enter a valid Slack incoming webhook URL.'),
             'error_report_slack_webhook_url.regex' => __('Enter a valid Slack incoming webhook URL, like https://hooks.slack.com/services/…'),

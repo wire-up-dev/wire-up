@@ -665,3 +665,17 @@ it('builds no google fonts url when fonts are unset', function (): void {
 
     expect((new SettingsService)->googleFontsUrl())->toBeNull();
 });
+
+it('names the allowed range when a size is out of bounds', function (): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.settings-design')
+        ->set('container', 'custom')
+        ->set('container_width', 1)
+        ->set('heading_size', 'enormous')
+        ->call('update')
+        ->assertHasErrors(['container_width', 'heading_size']);
+
+    expect($component->errors()->first('container_width'))->toBe(sprintf('Enter a content width between %d and %d pixels.', config()->integer('theme.container_width_min'), config()->integer('theme.container_width_max')))
+        ->and($component->errors()->first('heading_size'))->toBe('Select one of the options.');
+});

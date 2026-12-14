@@ -415,10 +415,12 @@ it('requires a label', function (): void {
 
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.settings-menus')
+    $component = Livewire::test('pages::admin.settings-menus')
         ->set('menus.0.items.en', [menuItem(['page_id' => $page->id, 'label' => ''])])
         ->call('update')
         ->assertHasErrors(['menus.0.items.en.0.label']);
+
+    expect($component->errors()->first('menus.0.items.en.0.label'))->toBe('Give this menu item a label.');
 });
 
 it('requires a url when the item type is a custom link', function (): void {

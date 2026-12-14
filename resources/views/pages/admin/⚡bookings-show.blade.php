@@ -76,7 +76,10 @@ return new class extends Component
         $validated = $this->validate([
             'day' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
-        ], ['time.date_format' => __('Enter the time as hours and minutes, like 14:30.')], ['day' => __('day'), 'time' => __('time')]);
+        ], [
+            'day.*' => __('Pick a day.'),
+            'time.*' => __('Enter the time as hours and minutes, like 14:30.'),
+        ], ['day' => __('day'), 'time' => __('time')]);
 
         $start = $bookings->localTime($validated['day'], $validated['time']);
 

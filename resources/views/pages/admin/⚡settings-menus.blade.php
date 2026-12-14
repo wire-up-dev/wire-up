@@ -279,10 +279,19 @@ return new class extends Component
     private function validationMessages(): array
     {
         $urlHint = __('Enter a full URL (https://…), a path (/about), or an anchor link (#contact).');
+        $selectOne = __('Select one of the options.');
 
         return [
             'menus.*.name.required' => __('Give this menu a name.'),
-            'menus.*.items.*.*.label.required' => __('Give this menu item a label.'),
+            'menus.*.items.*.*.label.required_unless' => __('Give this menu item a label.'),
+            'menus.*.items.*.*.type.*' => $selectOne,
+            'menus.*.items.*.*.appearance.*' => $selectOne,
+            'menus.*.items.*.*.target.*' => $selectOne,
+            'menus.*.display.position.in' => $selectOne,
+            'menus.*.display.mobile.in' => $selectOne,
+            'menus.*.items.*.*.icon.in' => __('Choose an icon from the list.'),
+            'menus.*.items.*.*.badgeColor.in' => __('Choose a badge colour from the list.'),
+            'menus.*.items.*.*.icon_name.max' => __('Keep the icon name under :max characters.'),
             'menus.*.items.*.*.page_id.required_if' => __('Choose a page for this menu item.'),
             'menus.*.items.*.*.page_id.exists' => __('The selected page is no longer available.'),
             'menus.*.items.*.*.url.required_if' => __('Enter a link for this menu item.'),

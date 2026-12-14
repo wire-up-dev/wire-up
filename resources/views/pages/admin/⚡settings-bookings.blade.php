@@ -88,6 +88,13 @@ return new class extends Component
             'closed.*.from' => ['required', 'date_format:Y-m-d'],
             'closed.*.to' => ['required', 'date_format:Y-m-d', 'after_or_equal:closed.*.from'],
         ], [
+            'timezone.*' => __('Select a time zone.'),
+            'interval.*' => __('Select how often start times come.'),
+            'buffer.*' => __('Select a break length.'),
+            'notice.*' => __('Enter a whole number from :min to :max.', ['min' => 0, 'max' => 720]),
+            'daysAhead.*' => __('Enter a whole number from :min to :max.', ['min' => 1, 'max' => 365]),
+            'cutoff.*' => __('Enter a whole number from :min to :max.', ['min' => 0, 'max' => 720]),
+            'reminder.*' => __('Enter a whole number from :min to :max.', ['min' => 0, 'max' => 168]),
             'hours.*.*.start.*' => __('Use a start time on a 5-minute step, like 09:00 or 09:15.'),
             'hours.*.*.end.*' => __('Use an end time on a 5-minute step, like 17:00, or 24:00 for midnight.'),
             'closed.*.to.after_or_equal' => __('The last closed day can’t be before the first.'),

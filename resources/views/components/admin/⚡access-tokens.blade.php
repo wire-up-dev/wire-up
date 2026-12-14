@@ -56,7 +56,10 @@ return new class extends Component
             'access' => ['required', Rule::enum(TokenAccess::class)],
             'days' => ['required', 'integer', Rule::in(self::EXPIRY_DAYS)],
             'password' => ['required', 'current_password'],
-        ], attributes: [
+        ], [
+            'access.*' => __('Choose what the token can do.'),
+            'days.*' => __('Choose when the token expires.'),
+        ], [
             'name' => __('name'),
             'access' => __('access'),
             'days' => __('expiry'),

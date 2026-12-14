@@ -162,7 +162,12 @@ return new class extends Component
     {
         $this->authorize('settings.edit');
 
-        $this->validate(['csv' => ['required', 'file', 'mimes:csv,txt', 'max:2048']], [], ['csv' => __('CSV file')]);
+        $this->validate(['csv' => ['required', 'file', 'mimes:csv,txt', 'max:2048']], [
+            'csv.required' => __('Choose a CSV file.'),
+            'csv.file' => __('Choose a CSV file.'),
+            'csv.mimes' => __('Choose a CSV file.'),
+            'csv.max' => __('The CSV file can be up to 2 MB.'),
+        ], ['csv' => __('CSV file')]);
 
         $rows = $action->csvRows((string) $this->csv?->getRealPath());
 

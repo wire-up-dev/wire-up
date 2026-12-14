@@ -369,6 +369,8 @@ return new class extends Component
             'media.*.*.required' => (string) __('Add at least one item.'),
             'media.*.*.min' => (string) __('Add at least one item.'),
             ...ContentRules::mediaItemMessages('media.og_image', (string) __('Open Graph image')),
+            'media.*.*.*.id.required' => (string) __('Choose the files again.'),
+            'media.*.*.*.id.exists' => (string) __('One of these files no longer exists. Choose it again.'),
         ];
 
         return [$rules, $messages, $attributes];

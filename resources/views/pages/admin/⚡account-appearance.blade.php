@@ -21,7 +21,7 @@ return new class extends Component
 
     public function updatedAppearance(): void
     {
-        $this->validate(['appearance' => ['required', Rule::in(['light', 'dark', 'system'])]]);
+        $this->validate(['appearance' => ['required', Rule::in(['light', 'dark', 'system'])]], ['appearance.*' => __('Choose light, dark or system.')]);
 
         $user = auth()->user();
 

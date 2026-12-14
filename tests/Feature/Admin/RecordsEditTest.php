@@ -370,6 +370,21 @@ it('can attach a media field value', function (): void {
         ->and($record->media->first()->pivot->role)->toBe('photo');
 });
 
+it('explains when a chosen file no longer exists', function (): void {
+    $type = typeWithFields();
+    $record = makeRecord($type);
+
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.records-edit', ['recordType' => $type, 'record' => $record])
+        ->set('data.summary.en', 'x')
+        ->set('media.photo.en', [['id' => 999_999]])
+        ->call('update')
+        ->assertHasErrors('media.photo.en.0.id');
+
+    expect($component->errors()->first('media.photo.en.0.id'))->toBe('One of these files no longer exists. Choose it again.');
+});
+
 it('saves layout overrides for the record page', function (): void {
     $type = typeWithFields();
     $record = makeRecord($type, 'Layout Sample');

@@ -104,6 +104,12 @@ return new class extends Component
             'events.*' => ['string', Rule::in(array_map(fn (WebhookEvent $event): string => $event->value, WebhookEvent::subscribable()))],
             'active' => ['boolean'],
         ], [
+            'name.required' => __('Enter a name.'),
+            'name.max' => __('Keep the name under :max characters.'),
+            'url.required' => __('Enter the address to send to.'),
+            'url.max' => __('The address is too long.'),
+            'url.url' => __('Enter a valid address.'),
+            'events.*.in' => __('Choose from the listed events.'),
             'url.starts_with' => __('Use an address that starts with https://.'),
             'events.required' => __('Choose at least one thing to send.'),
             'events.min' => __('Choose at least one thing to send.'),

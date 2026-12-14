@@ -29,6 +29,10 @@ final class TurnstileIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'turnstile_site_key.required' => __('Enter the site key.'),
+            'turnstile_site_key.max' => __('Paste the site key exactly as Cloudflare shows it.'),
+            'turnstile_secret_key.required' => __('Enter the secret key.'),
+            'turnstile_secret_key.max' => __('Paste the secret key exactly as Cloudflare shows it.'),
             'turnstile_site_key.regex' => __('Paste the site key exactly as Cloudflare shows it.'),
             'turnstile_secret_key.regex' => __('Paste the secret key exactly as Cloudflare shows it.'),
         ];

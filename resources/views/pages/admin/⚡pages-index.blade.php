@@ -153,6 +153,7 @@ return new class extends Component
 
         $this->validate(
             ['bulkCategoryId' => ['required', 'integer', Rule::exists('categories', 'id')]],
+            ['bulkCategoryId.*' => __('Choose a category.')],
             attributes: ['bulkCategoryId' => __('category')],
         );
 

@@ -26,6 +26,8 @@ final class SlackIntegrationForm extends Form
     public function messages(): array
     {
         return [
+            'slack_webhook_url.required' => __('Enter your Slack webhook URL.'),
+            'slack_webhook_url.max' => __('Enter a valid Slack incoming webhook URL, like https://hooks.slack.com/services/…'),
             'slack_webhook_url.url' => __('Enter a valid Slack incoming webhook URL.'),
             'slack_webhook_url.regex' => __('Enter a valid Slack incoming webhook URL, like https://hooks.slack.com/services/…'),
         ];

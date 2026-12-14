@@ -232,6 +232,10 @@ trait HasContentEditor
         }
 
         $messages = [
+            'status.*' => (string) __('Choose a status.'),
+            'published_at.date' => (string) __('Choose a valid date.'),
+            'categories.*.integer' => (string) __('Choose a category from the list.'),
+            'categories.*.exists' => (string) __('Choose a category from the list.'),
             'publishedLocales.*.in' => (string) __('Choose a language that is enabled in your site settings.'),
             'published_at.required' => $scheduleMessage,
             'published_at.after' => (string) __('The scheduled date must be in the future.'),

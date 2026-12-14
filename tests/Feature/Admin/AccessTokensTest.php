@@ -85,8 +85,8 @@ it('explains what is missing when creating a token', function (string $field, mi
         ->and(AccessToken::query()->count())->toBe(0);
 })->with([
     'no name' => ['name', '   ', 'The name field is required.'],
-    'unknown access' => ['access', 'admin', 'The selected access is invalid.'],
-    'unlisted expiry' => ['days', 45, 'The selected expiry is invalid.'],
+    'unknown access' => ['access', 'admin', 'Choose what the token can do.'],
+    'unlisted expiry' => ['days', 45, 'Choose when the token expires.'],
     'wrong password' => ['password', 'not-my-password', 'The password is incorrect.'],
 ]);
 

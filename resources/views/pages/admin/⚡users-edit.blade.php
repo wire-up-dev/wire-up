@@ -138,7 +138,7 @@ return new class extends Component
             'active' => ['boolean'],
 
             ...($this->password === '' ? [] : ['password' => ['required', 'string', PasswordRule::defaults(), 'confirmed']]),
-        ]);
+        ], ['roleId.*' => __('Choose a role.')]);
 
         $targetRole = Role::query()->findOrFail($validated['roleId']);
         $guard = resolve(UserGuard::class);

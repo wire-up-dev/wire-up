@@ -23,6 +23,17 @@ final class GoogleMapsIntegrationForm extends Form
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'google_maps_api_key.required' => __('Enter your Google Maps API key.'),
+            'google_maps_api_key.max' => __('The key is too long.'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function validationAttributes(): array
     {
         return [
