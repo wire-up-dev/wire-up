@@ -6,6 +6,14 @@ document.addEventListener("livewire:navigate", (event) => {
 });
 
 document.addEventListener("livewire:navigating", () => {
+    document
+        .querySelectorAll("[data-flux-tooltip] [popover]")
+        .forEach((tooltip) => {
+            if (tooltip.matches(":popover-open")) {
+                tooltip.hidePopover();
+            }
+        });
+
     const pauseTransitions = document.createElement("style");
     pauseTransitions.textContent =
         "*, *::before, *::after { transition: none !important; }";

@@ -30,6 +30,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Small fixes: "Recommended" is spelled correctly under the profile photo, the dashboard's recent activity has a space before "by", the inbox links an untitled form page as "Untitled", and `?refund=1` no longer opens the refund form for staff who can only view orders.
 - The admin user menu has a Keyboard shortcuts item that opens the list of shortcuts, which before only opened with `?`.
 - Settings → Monitoring opens with a Background work section: when the scheduler last ran, how many emails and webhooks have waited over 15 minutes, and how many background tasks failed this week, with a link to the error log. It refreshes every 30 seconds.
+- Moving between admin screens fades the main area out and the new screen in, while the sidebar and header stay still. People whose system asks for reduced motion see no animation.
 
 ## v0.9.6 — 2026-11-27
 

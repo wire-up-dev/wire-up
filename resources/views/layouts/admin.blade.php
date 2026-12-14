@@ -199,7 +199,7 @@
         </flux:navbar>
     </flux:header>
 
-    <flux:main class="min-w-0"> {{ $slot }} </flux:main>
+    <flux:main class="min-w-0" wire:transition.navigate="admin-main"> {{ $slot }} </flux:main>
 
     @persist('media-library')
         <livewire:admin.media-library />
