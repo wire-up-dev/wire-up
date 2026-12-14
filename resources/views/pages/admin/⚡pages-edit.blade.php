@@ -318,7 +318,7 @@ return new class extends Component
                     <div class="mt-6">
                         <div wire:sort="reorderBlocks" class="mb-6 flex flex-col gap-3">
                             @foreach ($blocks as $index => $block)
-                                @php($blockType = \App\Enums\BlockType::from($block['type']))
+                                @php($blockType = \App\Enums\BlockType::tryFrom($block['type']))
                                 <flux:card
                                     size="sm"
                                     class="overflow-hidden p-0!"
@@ -343,8 +343,8 @@ return new class extends Component
                                         >
                                             <flux:heading
                                                 class="truncate"
-                                                x-text="window.blockTitle($wire.blocks[@js((string) $index)], $wire.locale, @js($blockType->label()))"
-                                            >{{ $blockType->editorTitle($block['content'], $locale) }}</flux:heading>
+                                                x-text="window.blockTitle($wire.blocks[@js((string) $index)], $wire.locale, @js($blockType?->label() ?? __('Unknown block')))"
+                                            >{{ $blockType?->editorTitle($block['content'], $locale) ?? __('Unknown block') }}</flux:heading>
                                         </button>
 
                                         <div wire:sort:ignore class="flex shrink-0 items-center gap-1">
@@ -409,9 +409,11 @@ return new class extends Component
                                     </div>
 
                                     <div class="p-4" x-show="open" x-collapse x-cloak>
-                                        @includeIf($blockType->adminView(), ['block' => $block, 'locale' => $locale, 'multiLocale' => count($activeLocales) > 1, 'index' => $index, 'pageOptions' => $this->pageLinkOptions])
+                                        @if ($blockType)
+                                            @includeIf($blockType->adminView(), ['block' => $block, 'locale' => $locale, 'multiLocale' => count($activeLocales) > 1, 'index' => $index, 'pageOptions' => $this->pageLinkOptions])
+                                        @endif
 
-                                        @if ($blockType->hasAnchor())
+                                        @if ($blockType?->hasAnchor())
                                             <div class="mt-6">
                                                 <flux:input
                                                     wire:model.lazy="blocks.{{ $index }}.content.anchor"
@@ -423,6 +425,8 @@ return new class extends Component
                                             </div>
                                         @endif
                                     </div>
+
+                                    <flux:error name="blocks.{{ $index }}" class="mx-4 mb-4" />
                                 </flux:card>
                             @endforeach
                         </div>

@@ -326,7 +326,7 @@ trait HasBlockBuilder
         $this->blocks = $this->renumberedBlocks($blocks);
 
         Flux::toast(
-            __(':name removed.', ['name' => BlockType::from($removed['type'])->label()]),
+            __(':name removed.', ['name' => BlockType::tryFrom($removed['type'])?->label() ?? __('Block')]),
             action: ['label' => __('Undo'), 'event' => 'undo-remove-block', 'params' => ['id' => $id]],
         );
     }
@@ -467,7 +467,7 @@ trait HasBlockBuilder
         $seen = [];
 
         foreach ($this->blocks as $id => $block) {
-            if (! BlockType::from($block['type'])->hasAnchor()) {
+            if (BlockType::tryFrom($block['type'])?->hasAnchor() !== true) {
                 continue;
             }
 

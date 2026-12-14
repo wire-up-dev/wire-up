@@ -267,6 +267,22 @@ it('keys blocks by id so nested bindings stay stable', function (): void {
         ->assertSet('blocks', fn (array $blocks): bool => array_keys($blocks) === [Arr::first($blocks)['id']]);
 });
 
+it('shows a block type error under the block and still lets it be removed', function (): void {
+    $component = editor($this->page)
+        ->set('blocks', [
+            'new-a' => ['id' => 'new-a', 'type' => 'retired-block', 'position' => 0, 'content' => ['anchor' => 'old']],
+        ])
+        ->call('update')
+        ->assertHasErrors('blocks.new-a.type')
+        ->assertSeeInOrder(['Unknown block', 'Choose a block type from the list.']);
+
+    expect($component->errors()->first('blocks.new-a.type'))->toBe('Choose a block type from the list.');
+
+    $component->call('removeBlock', 'new-a')
+        ->assertSet('blocks', [])
+        ->assertDispatched('toast-show', fn (string $name, array $params): bool => $params['slots']['text'] === 'Block removed.');
+});
+
 it('removes a block straight away and offers to undo it', function (): void {
     $component = editor($this->page)
         ->set('blocks', [

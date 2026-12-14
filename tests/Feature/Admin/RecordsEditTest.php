@@ -401,6 +401,20 @@ it('says so when the record preview cannot be stored', function (): void {
         ->assertDispatched('toast-show', toastSays('The preview could not be opened. Try again.'));
 });
 
+it('shows a block type error under the record block', function (): void {
+    $type = typeWithFields();
+    $record = makeRecord($type);
+
+    $this->actingAsAdmin();
+
+    Livewire::test('pages::admin.records-edit', ['recordType' => $type, 'record' => $record])
+        ->set('data.summary.en', 'x')
+        ->set('blocks', ['new-a' => ['id' => 'new-a', 'type' => 'retired-block', 'position' => 0, 'content' => []]])
+        ->call('update')
+        ->assertHasErrors('blocks.new-a.type')
+        ->assertSeeInOrder(['Unknown block', 'Choose a block type from the list.']);
+});
+
 it('saves layout overrides for the record page', function (): void {
     $type = typeWithFields();
     $record = makeRecord($type, 'Layout Sample');

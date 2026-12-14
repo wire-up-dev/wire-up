@@ -234,6 +234,7 @@ trait HasContentEditor
         $messages = [
             'status.*' => (string) __('Choose a status.'),
             'published_at.date' => (string) __('Choose a valid date.'),
+            'blocks.*.type.*' => (string) __('Choose a block type from the list.'),
             'categories.*.integer' => (string) __('Choose a category from the list.'),
             'categories.*.exists' => (string) __('Choose a category from the list.'),
             'publishedLocales.*.in' => (string) __('Choose a language that is enabled in your site settings.'),

@@ -39,6 +39,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Account → Profile asks before leaving with unsaved changes to the name, email or photo, like the other admin forms.
 - Settings → Menus: the page and icon pickers have a search box, and icon names read as words ("question mark circle").
 - Page and record previews close with Escape, and if a preview can't be prepared a message says so instead of an error screen.
+- Errors that belong to a block now show at the bottom of its card, even while it's collapsed. A block whose type no longer exists shows as "Unknown block" with "Choose a block type from the list." instead of breaking the editor, and it can still be deleted.
 
 ## v0.9.6 — 2026-11-27
 
