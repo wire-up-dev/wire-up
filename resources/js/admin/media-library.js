@@ -3,6 +3,8 @@ export default ($wire) => {
         lastSelectedIndex: null,
         shiftPressed: false,
         hoverIndex: null,
+        optimistic: null,
+        pending: 0,
         init() {
             window.addEventListener("keydown", (e) => {
                 if (e.key === "Shift") this.shiftPressed = true;
@@ -11,34 +13,92 @@ export default ($wire) => {
                 if (e.key === "Shift") this.shiftPressed = false;
             });
         },
+        picked(id) {
+            return (this.optimistic ?? $wire.selectedIds).includes(id);
+        },
         async select(id, index, event) {
             this.shiftPressed = event.shiftKey;
 
+            const current = this.optimistic ?? [...$wire.selectedIds];
+
             if (this.shiftPressed && this.lastSelectedIndex !== null) {
-                const start = Math.min(this.lastSelectedIndex, index);
-                const end = Math.max(this.lastSelectedIndex, index);
-
-                const ids = [];
-                const elements = this.$root.querySelectorAll("[data-media-id]");
-
-                elements.forEach((el) => {
-                    const i = parseInt(el.dataset.index);
-                    if (!isNaN(i) && i >= start && i <= end) {
-                        const mId = parseInt(el.dataset.mediaId);
-                        if (!isNaN(mId)) ids.push(mId);
-                    }
-                });
-
-                if (ids.length > 0) {
-                    await $wire.selectMediaRange(ids);
-                }
+                const ids = this.idsBetween(this.lastSelectedIndex, index);
 
                 this.lastSelectedIndex = index;
+
+                if (ids.length > 0) {
+                    await this.sync(this.withRange(current, ids), () =>
+                        $wire.selectMediaRange(ids),
+                    );
+                }
+
                 return;
             }
 
             this.lastSelectedIndex = index;
-            await $wire.selectMediaById(id);
+            await this.sync(this.toggled(current, id), () =>
+                $wire.selectMediaById(id),
+            );
+        },
+        idsBetween(from, to) {
+            const start = Math.min(from, to);
+            const end = Math.max(from, to);
+            const ids = [];
+
+            this.$root.querySelectorAll("[data-media-id]").forEach((el) => {
+                const i = parseInt(el.dataset.index);
+                const mediaId = parseInt(el.dataset.mediaId);
+
+                if (!isNaN(i) && !isNaN(mediaId) && i >= start && i <= end) {
+                    ids.push(mediaId);
+                }
+            });
+
+            return ids;
+        },
+        toggled(current, id) {
+            if (current.includes(id)) {
+                return current.filter((selectedId) => selectedId !== id);
+            }
+
+            if ($wire.max === 1) {
+                return [id];
+            }
+
+            return current.length >= $wire.max ? current : [...current, id];
+        },
+        withRange(current, ids) {
+            if ($wire.max === 1) {
+                return this.toggled(current, ids[ids.length - 1]);
+            }
+
+            const next = [...current];
+
+            for (const id of ids) {
+                if (next.length >= $wire.max) {
+                    break;
+                }
+
+                if (!next.includes(id)) {
+                    next.push(id);
+                }
+            }
+
+            return next;
+        },
+        async sync(next, request) {
+            this.optimistic = next;
+            this.pending++;
+
+            try {
+                await request();
+            } finally {
+                this.pending--;
+
+                if (this.pending === 0) {
+                    this.optimistic = null;
+                }
+            }
         },
         isInRange(index) {
             if (

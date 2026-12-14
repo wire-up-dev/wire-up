@@ -53,10 +53,14 @@ final class DownloadMediaAction
             $zip = new ZipArchive();
             $zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
+            $usedNames = [];
+
             foreach ($medias as $media) {
                 $stream = $media->disk()->readStream($media->source);
                 if ($stream) {
-                    $zip->addFromString($media->filename, stream_get_contents($stream));
+                    $name = $this->uniqueName($media->filename, $usedNames);
+                    $usedNames[mb_strtolower($name)] = true;
+                    $zip->addFromString($name, stream_get_contents($stream));
                     fclose($stream);
                 }
             }
@@ -69,5 +73,23 @@ final class DownloadMediaAction
             'Content-Type' => 'application/zip',
             'Content-Disposition' => 'attachment; filename="'.$zipFileName.'"',
         ]);
+    }
+
+    /**
+     * @param  array<string, true>  $usedNames
+     */
+    private function uniqueName(string $filename, array $usedNames): string
+    {
+        $extension = pathinfo($filename, PATHINFO_EXTENSION);
+        $base = $extension === '' ? $filename : mb_substr($filename, 0, -(mb_strlen($extension) + 1));
+        $name = $filename;
+        $copy = 2;
+
+        while (isset($usedNames[mb_strtolower($name)])) {
+            $name = $extension === '' ? "{$base} ({$copy})" : "{$base} ({$copy}).{$extension}";
+            $copy++;
+        }
+
+        return $name;
     }
 }

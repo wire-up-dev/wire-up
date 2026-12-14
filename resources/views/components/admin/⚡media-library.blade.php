@@ -598,6 +598,15 @@ return new class extends Component
         return "style=\"top: {$top}px; z-index: {$index}; transform: rotate({$rotation}deg )\";\"";
     }
 
+    public function acceptedUploadTypes(): ?string
+    {
+        if ($this->allowedTypes === [] || in_array(MediaType::DOCUMENT->value, $this->allowedTypes, true)) {
+            return null;
+        }
+
+        return implode(',', array_map(fn (string $type): string => $type.'/*', $this->allowedTypes));
+    }
+
     public function acceptsVideo(): bool
     {
         if ($this->type instanceof MediaType) {
@@ -862,7 +871,7 @@ return new class extends Component
                     @php($acceptsVideo = $this->acceptsVideo())
                     @php($imageLimit = Number::fileSize($this->maxImageKilobytes() * 1024, precision: 0))
                     @php($videoLimit = Number::fileSize($this->maxVideoKilobytes() * 1024, precision: 0))
-                    <flux:file-upload multiple>
+                    <flux:file-upload multiple :accept="$this->acceptedUploadTypes()">
                         <flux:file-upload.dropzone
                             heading="{{ __('Drop files or click to browse') }}"
                             text="{{ $acceptsVideo ? __('Images up to :image, videos up to :video', ['image' => $imageLimit, 'video' => $videoLimit]) : __('JPG, PNG, GIF up to :image', ['image' => $imageLimit]) }}"
@@ -889,45 +898,51 @@ return new class extends Component
                         @endif
 
                         @forelse ($medias as $media)
-                            <div
-                                class="relative cursor-pointer"
+                            @php($isSelected = $this->isSelected($media['id']))
+                            <button
+                                type="button"
+                                class="group relative block w-full cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
                                 wire:key="media-{{ $media['id'] }}"
                                 data-media-id="{{ $media['id'] }}"
                                 data-index="{{ $loop->index }}"
+                                aria-label="{{ $media['filename'] }}"
+                                aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
+                                @if ($isSelected) data-selected @endif
+                                x-bind:aria-pressed="picked({{ $media['id'] }})"
+                                x-bind:data-selected="picked({{ $media['id'] }})"
                                 @click="select({{ $media['id'] }}, {{ $loop->index }}, $event)"
                                 @mouseenter="hoverIndex = {{ $loop->index }}"
-                                @if ($this->isSelected($media['id'])) data-selected @endif
                             >
                                 <img
                                     src="{{ $media['preview'] }}"
                                     alt="{{ $media['alt_text'] }}"
-                                    class="aspect-square w-full rounded-sm border border-zinc-200 bg-black/10 object-contain data-selected:scale-95 data-selected:opacity-60 data-selected:outline-3 data-selected:outline-offset-3 data-selected:outline-sky-500 dark:border-white/20 dark:bg-white/5 dark:data-selected:outline-sky-600"
+                                    class="aspect-square w-full rounded-sm border border-zinc-200 bg-black/10 object-contain group-data-selected:scale-95 group-data-selected:opacity-60 group-data-selected:outline-3 group-data-selected:outline-offset-3 group-data-selected:outline-sky-500 dark:border-white/20 dark:bg-white/5 dark:group-data-selected:outline-sky-600"
                                     :class="{ 'outline-4 outline-offset-2 outline-sky-400/40 dark:outline-sky-700/50 opacity-60': isInRange({{ $loop->index }}) }"
                                     loading="lazy"
-                                    @if ($this->isSelected($media['id'])) data-selected @endif
                                 />
                                 @if ($media['private'] ?? false)
-                                    <div
+                                    <span
                                         class="absolute top-2 right-2 rounded-full bg-black/60 p-1"
                                         title="{{ __('Private') }}"
                                     >
                                         <flux:icon name="lock-closed" class="size-4 text-white" />
-                                    </div>
+                                    </span>
                                 @endif
                                 @if ($media['icon'] !== 'photo')
-                                    <div class="absolute right-2 bottom-2 rounded-full bg-black/60 p-1">
+                                    <span class="absolute right-2 bottom-2 rounded-full bg-black/60 p-1">
                                         <flux:icon name="{{ $media['icon'] }}" class="size-4 text-white" />
-                                    </div>
+                                    </span>
                                     @if (! $media['thumbnail'])
-                                        <div class="pointer-events-none absolute top-1/2 left-1/2 w-full -translate-x-1/2 -translate-y-1/2 px-2 text-center">
+                                        <span class="pointer-events-none absolute top-1/2 left-1/2 w-full -translate-x-1/2 -translate-y-1/2 px-2 text-center">
                                             <flux:text
+                                                inline
                                                 class="text-sm break-all"
                                                 variant="subtle"
                                             >{{ $media['filename'] }}</flux:text>
-                                        </div>
+                                        </span>
                                     @endif
                                 @endif
-                            </div>
+                            </button>
                         @empty
                             @if ($loaded)
                                 <x-admin.empty-state

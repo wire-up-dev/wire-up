@@ -463,6 +463,31 @@ it('accepts multiple allowed types and constrains the grid', function (): void {
         ->assertCount('medias', 2);
 });
 
+it('tells the file picker which kinds of file the library takes', function (?string $type, ?string $accept): void {
+    $component = Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'gallery', type: $type, max: 1, media: null);
+
+    $accept === null
+        ? $component->assertDontSeeHtml('accept="')
+        : $component->assertSeeHtml('accept="'.$accept.'"');
+})->with([
+    'images only' => ['image', 'image/*'],
+    'images and videos' => ['image,video', 'image/*,video/*'],
+    'documents allowed' => ['image,document', null],
+    'anything' => [null, null],
+]);
+
+it('renders each file as a button that says whether it is selected', function (): void {
+    $chosen = Media::factory()->create(['filename' => 'chosen.jpg']);
+    Media::factory()->create(['filename' => 'other.jpg']);
+
+    Livewire::test('admin.media-library')
+        ->dispatch('select-media', target: 'gallery', type: null, max: 10, media: null)
+        ->call('selectMediaById', $chosen->id)
+        ->assertSeeHtmlInOrder(['<button', 'aria-label="chosen.jpg"', 'aria-pressed="true"'])
+        ->assertSeeHtmlInOrder(['aria-label="other.jpg"', 'aria-pressed="false"']);
+});
+
 it('narrows multi-type results with the type filter', function (): void {
     Media::factory()->create(['type' => MediaType::IMAGE]);
     Media::factory()->create(['type' => MediaType::VIDEO]);
