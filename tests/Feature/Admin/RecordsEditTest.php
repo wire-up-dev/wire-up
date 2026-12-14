@@ -13,6 +13,7 @@ use App\Models\RecordType;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\RecordTypePresets;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 function typeWithFields(): RecordType
@@ -383,6 +384,21 @@ it('explains when a chosen file no longer exists', function (): void {
         ->assertHasErrors('media.photo.en.0.id');
 
     expect($component->errors()->first('media.photo.en.0.id'))->toBe('One of these files no longer exists. Choose it again.');
+});
+
+it('says so when the record preview cannot be stored', function (): void {
+    $type = typeWithFields();
+    $record = makeRecord($type);
+
+    $this->actingAsAdmin();
+    $cache = Mockery::mock(Cache::getFacadeRoot());
+    $cache->shouldReceive('put')->andReturnFalse();
+    Cache::swap($cache);
+
+    Livewire::test('pages::admin.records-edit', ['recordType' => $type, 'record' => $record])
+        ->call('preview')
+        ->assertSet('showPreview', false)
+        ->assertDispatched('toast-show', toastSays('The preview could not be opened. Try again.'));
 });
 
 it('saves layout overrides for the record page', function (): void {

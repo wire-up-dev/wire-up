@@ -507,7 +507,13 @@ it('locks page scroll while the preview overlay is open', function (): void {
         ->click('Close')
         ->wait(0.5)
         ->assertScript("!! document.querySelector('iframe')", false)
-        ->assertScript("document.body.classList.contains('overflow-hidden')", false);
+        ->assertScript("document.body.classList.contains('overflow-hidden')", false)
+        ->click('Preview')
+        ->wait(0.5)
+        ->assertScript("!! document.querySelector('iframe')", true)
+        ->keys('body.min-h-screen', 'Escape')
+        ->wait(0.5)
+        ->assertScript("!! document.querySelector('iframe')", false);
 });
 
 it('propagates the admin dark appearance to the preview iframe', function (): void {

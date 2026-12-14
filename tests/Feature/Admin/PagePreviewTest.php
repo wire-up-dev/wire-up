@@ -32,6 +32,18 @@ it('caches a snapshot and opens the preview', function (): void {
         ->and($snapshot['blocks'][0]['content']['heading']['en'])->toBe('Preview heading');
 });
 
+it('says so when the preview cannot be stored', function (): void {
+    $cache = Mockery::mock(Cache::getFacadeRoot());
+    $cache->shouldReceive('put')->andReturnFalse();
+    Cache::swap($cache);
+
+    Livewire::test('pages::admin.pages-edit', ['page' => $this->page])
+        ->call('preview')
+        ->assertSet('showPreview', false)
+        ->assertSet('previewToken', null)
+        ->assertDispatched('toast-show', toastSays('The preview could not be opened. Try again.'));
+});
+
 it('renders unsaved blocks through the front-end on the preview route', function (): void {
     $component = Livewire::test('pages::admin.pages-edit', ['page' => $this->page])
         ->set('title.en', 'Sample')

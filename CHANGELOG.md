@@ -38,6 +38,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Account → Security and Settings → Export / Import show breadcrumbs in the header like the other account and settings screens.
 - Account → Profile asks before leaving with unsaved changes to the name, email or photo, like the other admin forms.
 - Settings → Menus: the page and icon pickers have a search box, and icon names read as words ("question mark circle").
+- Page and record previews close with Escape, and if a preview can't be prepared a message says so instead of an error screen.
 
 ## v0.9.6 — 2026-11-27
 

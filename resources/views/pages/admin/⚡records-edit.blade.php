@@ -228,9 +228,9 @@ return new class extends Component
             $media[$role] = $this->normalizeMediaInput($localized);
         }
 
-        $this->previewToken = (string) Str::uuid();
+        $token = (string) Str::uuid();
 
-        Cache::put($this->previewCacheKey($this->previewToken), [
+        $stored = rescue(fn (): bool => Cache::put($this->previewCacheKey($token), [
             'record_id' => $this->record->id,
             'locale' => $this->locale,
             'title' => $this->title[$this->locale] ?? '',
@@ -238,8 +238,15 @@ return new class extends Component
             'data' => $data,
             'blocks' => array_values($this->blocks),
             'media' => $media,
-        ], now()->addMinutes(30));
+        ], now()->addMinutes(30)), false);
 
+        if (! $stored) {
+            Flux::toast(__('The preview could not be opened. Try again.'), variant: 'danger');
+
+            return;
+        }
+
+        $this->previewToken = $token;
         $this->showPreview = true;
     }
 
@@ -1038,6 +1045,7 @@ return new class extends Component
     @if ($showPreview)
         <div
             class="fixed inset-0 z-50 flex flex-col bg-zinc-100 dark:bg-zinc-900"
+            x-on:keydown.escape.window="$wire.set('showPreview', false)"
             x-data="{
                 device: 'desktop',
                 widths: { desktop: '100%', tablet: '768px', mobile: '375px' },
