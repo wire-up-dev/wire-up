@@ -171,6 +171,15 @@
                         wire:navigate
                     >
                         {{ __('Help') }}</flux:navmenu.item>
+                    <flux:navmenu.item
+                        as="button"
+                        type="button"
+                        icon="command-line"
+                        iconVariant="outline"
+                        class="w-full"
+                        x-on:click="$flux.modal('shortcuts').show()"
+                    >
+                        {{ __('Keyboard shortcuts') }}</flux:navmenu.item>
 
                     <flux:navmenu.separator />
 

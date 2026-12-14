@@ -38,3 +38,16 @@ it('ignores shortcut keys while typing in a field', function (): void {
 
     $page->wait(1.2)->assertPathIs('/admin/pages')->assertNoJavaScriptErrors();
 });
+
+it('opens the shortcuts list from the user menu', function (): void {
+    $this->actingAsAdmin();
+
+    $page = visit('/admin');
+
+    $page->script("[...document.querySelectorAll('[data-flux-profile]')].find(el => el.offsetParent !== null).click(); void 0");
+    $page->click('Keyboard shortcuts');
+
+    $page->assertVisible('dialog[data-modal="shortcuts"]')
+        ->assertSee('Go to Pages')
+        ->assertNoJavaScriptErrors();
+});

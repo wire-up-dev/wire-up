@@ -28,6 +28,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Adding or moving a booking to a time the clocks skip, such as 02:30 on the night they go forward, is refused with a message instead of quietly moved an hour later.
 - Deleting a content type that gained records after the confirmation opened shows a message instead of an error.
 - Small fixes: "Recommended" is spelled correctly under the profile photo, the dashboard's recent activity has a space before "by", the inbox links an untitled form page as "Untitled", and `?refund=1` no longer opens the refund form for staff who can only view orders.
+- The admin user menu has a Keyboard shortcuts item that opens the list of shortcuts, which before only opened with `?`.
 
 ## v0.9.6 — 2026-11-27
 
