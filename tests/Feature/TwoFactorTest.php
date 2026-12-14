@@ -281,7 +281,8 @@ it('manages two-factor from the account screen', function (): void {
 
     $component = Livewire::test('shared.two-factor')
         ->assertSet('showingRecoveryCodes', false)
-        ->call('enable');
+        ->call('enable')
+        ->assertSeeHtml('aria-label="Copy to clipboard"');
 
     $user->refresh();
 

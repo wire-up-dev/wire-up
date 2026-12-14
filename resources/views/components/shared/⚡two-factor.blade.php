@@ -214,6 +214,7 @@ return new class extends Component
                 :label="__('Setup key')"
                 :value="$this->setupKey"
                 readonly
+                copyable
                 :description="__('Enter this by hand if you cannot scan the code.')"
             />
 
