@@ -577,9 +577,11 @@ return new class extends Component
                 </flux:button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-            </div>
+            @can('settings.edit')
+                <div class="flex flex-wrap items-center gap-3">
+                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                </div>
+            @endcan
         </div>
     </form>
 </x-admin.settings-layout>

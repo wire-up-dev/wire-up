@@ -117,9 +117,11 @@ return new class extends Component
 };
 ?>
 
+@php($readOnly = ! auth()->user()?->can('settings.edit'))
 <form wire:submit="save" wire:warn-dirty="{{ __('Leaving? Changes you made may not be saved.') }}" class="space-y-6">
     <flux:switch
         wire:model.live="enabled"
+        :disabled="$readOnly"
         align="left"
         :label="__('Off-site copies')"
         :description="__('Copy every backup to Cloudflare R2, Backblaze B2, Amazon S3 or other S3-compatible storage, so losing the server doesn’t lose the backups.')"
@@ -132,28 +134,36 @@ return new class extends Component
 
         <flux:input
             wire:model="form.offsite_endpoint"
+            :disabled="$readOnly"
             :label="__('Endpoint')"
             placeholder="https://…r2.cloudflarestorage.com"
             :description="__('Leave blank for Amazon S3.')"
         />
 
         <div class="grid gap-6 sm:grid-cols-2">
-            <flux:input wire:model="form.offsite_bucket" :label="__('Bucket')" />
-            <flux:input wire:model="form.offsite_region" :label="__('Region')" />
+            <flux:input wire:model="form.offsite_bucket" :disabled="$readOnly" :label="__('Bucket')" />
+            <flux:input wire:model="form.offsite_region" :disabled="$readOnly" :label="__('Region')" />
         </div>
 
         <flux:input
             wire:model="form.offsite_folder"
+            :disabled="$readOnly"
             :label="__('Folder')"
             :badge="__('Optional')"
             :description="__('Lets several sites share one bucket.')"
         />
 
         <div class="grid gap-6 sm:grid-cols-2">
-            <flux:input wire:model="form.offsite_access_key" :label="__('Access key ID')" autocomplete="off" />
+            <flux:input
+                wire:model="form.offsite_access_key"
+                :disabled="$readOnly"
+                :label="__('Access key ID')"
+                autocomplete="off"
+            />
 
             <flux:input
                 wire:model="form.offsite_secret_key"
+                :disabled="$readOnly"
                 type="password"
                 viewable
                 autocomplete="new-password"
@@ -167,6 +177,7 @@ return new class extends Component
             min="1"
             max="100"
             wire:model="keep"
+            :disabled="$readOnly"
             :label="__('Copies to keep')"
             :description="__('Counted separately from the backups kept on this server.')"
             class="sm:max-w-xs"

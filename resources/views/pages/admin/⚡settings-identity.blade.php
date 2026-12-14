@@ -216,9 +216,11 @@ return new class extends Component
                 :description="__('Adds a noindex tag to every page and blocks crawlers in robots.txt. It is up to search engines to honour this request.')"
             />
 
-            <div>
-                <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-            </div>
+            @can('settings.edit')
+                <div>
+                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                </div>
+            @endcan
         </div>
 
         <div

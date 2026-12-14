@@ -346,7 +346,7 @@ return new class extends Component
                                         <flux:icon name="chevron-up" variant="micro" x-show="open" x-cloak />
                                     </flux:button>
 
-                                    @unless ($role['is_protected'])
+                                    @if (! $role['is_protected'] && auth()->user()?->can('roles.delete'))
                                         <flux:button
                                             size="sm"
                                             variant="subtle"
@@ -355,7 +355,7 @@ return new class extends Component
                                             :tooltip="__('Remove')"
                                             wire:click="confirmRemove('{{ $role['_key'] }}')"
                                         />
-                                    @endunless
+                                    @endif
                                 </div>
 
                                 <div class="space-y-6 p-4" x-show="open" x-cloak>
@@ -398,12 +398,21 @@ return new class extends Component
                         </div>
                     @endforeach
 
-                    <flux:button type="button" size="sm" icon="plus" wire:click="addRole">{{ __('Add') }}</flux:button>
+                    @can('roles.create')
+                        <flux:button
+                            type="button"
+                            size="sm"
+                            icon="plus"
+                            wire:click="addRole"
+                        >{{ __('Add') }}</flux:button>
+                    @endcan
                 </div>
 
-                <div>
-                    <flux:button type="submit" variant="primary" icon="check">{{ __('Update') }}</flux:button>
-                </div>
+                @can('roles.edit')
+                    <div>
+                        <flux:button type="submit" variant="primary" icon="check">{{ __('Update') }}</flux:button>
+                    </div>
+                @endcan
             </form>
         </div>
     </div>

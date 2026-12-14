@@ -31,6 +31,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - The admin user menu has a Keyboard shortcuts item that opens the list of shortcuts, which before only opened with `?`.
 - Settings → Monitoring opens with a Background work section: when the scheduler last ran, how many emails and webhooks have waited over 15 minutes, and how many background tasks failed this week, with a link to the error log. It refreshes every 30 seconds.
 - Moving between admin screens fades the main area out and the new screen in, while the sidebar and header stay still. People whose system asks for reduced motion see no animation.
+- Staff who can only view a screen no longer see buttons that would be refused. Save, Update, Test, Disconnect and Remove are hidden on the settings screens and integration cards, along with Clear saved copies, Make a calendar link, Download bundle, the import form and the backup Dismiss buttons. Backup fields are greyed out and translations are read-only. In Roles, Add, Update and Remove each follow their own permission. Category and user names are plain text with no menu for staff who can't edit them.
 
 ## v0.9.6 — 2026-11-27
 

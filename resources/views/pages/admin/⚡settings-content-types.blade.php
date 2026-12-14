@@ -300,6 +300,8 @@ return new class extends Component
 
     public function confirmRemove(string $typeKey): void
     {
+        $this->authorize('settings.edit');
+
         $this->removeKey = $typeKey;
         $index = $this->typeIndex($typeKey);
         $id = $index !== null ? $this->types[$index]['id'] : null;
@@ -723,9 +725,11 @@ return new class extends Component
                         </flux:menu>
                     </flux:dropdown>
                 </div>
-                <div>
-                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-                </div>
+                @can('settings.edit')
+                    <div>
+                        <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                    </div>
+                @endcan
             </form>
         </div>
     </div>

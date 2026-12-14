@@ -180,9 +180,11 @@ return new class extends Component
                 />
             </div>
 
-            <div>
-                <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-            </div>
+            @can('settings.edit')
+                <div>
+                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                </div>
+            @endcan
         </div>
     </form>
 </x-admin.settings-layout>

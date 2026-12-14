@@ -240,6 +240,7 @@ return new class extends Component
 ?>
 
 <x-admin.settings-layout>
+    @php($readOnly = ! auth()->user()?->can('settings.edit'))
     <div class="grid items-start gap-10 md:grid-cols-5">
         <div class="space-y-10 md:col-span-3">
             <form
@@ -249,6 +250,7 @@ return new class extends Component
             >
                 <flux:switch
                     wire:model.live="enabled"
+                    :disabled="$readOnly"
                     align="left"
                     :label="__('Automatic backups')"
                     :description="__('Back up the database and uploaded files on a schedule. Backups take disk space.')"
@@ -256,16 +258,24 @@ return new class extends Component
 
                 @if ($enabled)
                     <div class="grid gap-6 sm:grid-cols-2">
-                        <flux:select wire:model="frequency" :label="__('How often')">
+                        <flux:select wire:model="frequency" :label="__('How often')" :disabled="$readOnly">
                             <flux:select.option value="daily">{{ __('Daily') }}</flux:select.option>
                             <flux:select.option value="weekly">{{ __('Weekly') }}</flux:select.option>
                         </flux:select>
 
-                        <flux:input type="number" min="1" max="30" wire:model="keep" :label="__('Backups to keep')" />
+                        <flux:input
+                            type="number"
+                            min="1"
+                            max="30"
+                            wire:model="keep"
+                            :label="__('Backups to keep')"
+                            :disabled="$readOnly"
+                        />
                     </div>
 
                     <flux:switch
                         wire:model="includeFiles"
+                        :disabled="$readOnly"
                         align="left"
                         :label="__('Include uploaded files')"
                         :description="__('Images, videos and documents from the media library.')"
@@ -315,10 +325,12 @@ return new class extends Component
                         <flux:callout.heading>{{ __('Backup ready') }}</flux:callout.heading>
                         <flux:callout.text>
                             {{ $state['file'] }}
-                            <div class="mt-3">
-                                <flux:button size="sm" variant="ghost" wire:click="dismissState">
-                                    {{ __('Dismiss') }}</flux:button>
-                            </div>
+                            @can('settings.edit')
+                                <div class="mt-3">
+                                    <flux:button size="sm" variant="ghost" wire:click="dismissState">
+                                        {{ __('Dismiss') }}</flux:button>
+                                </div>
+                            @endcan
                         </flux:callout.text>
                     </flux:callout>
                 @elseif ($state['status'] === 'failed' || $state['status'] === 'stalled')
@@ -329,10 +341,12 @@ return new class extends Component
                             @if ($state['output'] !== null && $state['output'] !== '')
                                 <pre class="mt-3 max-h-64 overflow-auto rounded-lg bg-zinc-900 p-3 text-xs whitespace-pre-wrap text-zinc-100">{{ $state['output'] }}</pre>
                             @endif
-                            <div class="mt-3">
-                                <flux:button size="sm" variant="ghost" wire:click="dismissState">
-                                    {{ __('Dismiss') }}</flux:button>
-                            </div>
+                            @can('settings.edit')
+                                <div class="mt-3">
+                                    <flux:button size="sm" variant="ghost" wire:click="dismissState">
+                                        {{ __('Dismiss') }}</flux:button>
+                                </div>
+                            @endcan
                         </flux:callout.text>
                     </flux:callout>
                 @endif

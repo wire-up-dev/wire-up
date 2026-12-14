@@ -227,8 +227,10 @@ return new class extends Component
                     />
                 @endif
 
-                <flux:button wire:click="export" variant="primary" icon="arrow-down-tray">
-                    {{ __('Download bundle') }}</flux:button>
+                @can('settings.edit')
+                    <flux:button wire:click="export" variant="primary" icon="arrow-down-tray">
+                        {{ __('Download bundle') }}</flux:button>
+                @endcan
             </div>
 
             <flux:separator variant="subtle" />
@@ -257,10 +259,12 @@ return new class extends Component
                             <div class="mt-2">
                                 {{ __('If images do not load, run "php artisan storage:link" on this server.') }}
                             </div>
-                            <div class="mt-3">
-                                <flux:button size="sm" variant="ghost" wire:click="dismissState">
-                                    {{ __('Dismiss') }}</flux:button>
-                            </div>
+                            @can('settings.edit')
+                                <div class="mt-3">
+                                    <flux:button size="sm" variant="ghost" wire:click="dismissState">
+                                        {{ __('Dismiss') }}</flux:button>
+                                </div>
+                            @endcan
                         </flux:callout.text>
                     </flux:callout>
                 @elseif ($state['status'] === 'failed' || $state['status'] === 'stalled')
@@ -275,15 +279,17 @@ return new class extends Component
                             @if ($state['output'] !== null && $state['output'] !== '')
                                 <pre class="mt-3 max-h-64 overflow-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-100">{{ $state['output'] }}</pre>
                             @endif
-                            <div class="mt-3">
-                                <flux:button size="sm" variant="ghost" wire:click="dismissState">
-                                    {{ __('Dismiss') }}</flux:button>
-                            </div>
+                            @can('settings.edit')
+                                <div class="mt-3">
+                                    <flux:button size="sm" variant="ghost" wire:click="dismissState">
+                                        {{ __('Dismiss') }}</flux:button>
+                                </div>
+                            @endcan
                         </flux:callout.text>
                     </flux:callout>
                 @endif
 
-                @unless (in_array($state['status'], ['pending', 'running'], true))
+                @if (! in_array($state['status'], ['pending', 'running'], true) && auth()->user()?->can('settings.edit'))
                     <flux:field>
                         <flux:label>{{ __('Bundle file') }}</flux:label>
                         <flux:input type="file" wire:model="bundle" accept=".zip" />
@@ -331,7 +337,7 @@ return new class extends Component
                             @endif
                         </div>
                     @endif
-                @endunless
+                @endif
             </div>
         </div>
     </div>

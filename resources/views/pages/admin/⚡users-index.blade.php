@@ -78,6 +78,10 @@ return new class extends Component
     #[Computed]
     public function manageableIds(): array
     {
+        if (! auth()->user()?->can('users.edit')) {
+            return [];
+        }
+
         $guard = resolve(UserGuard::class);
 
         return collect($this->users()->items())
@@ -267,16 +271,18 @@ return new class extends Component
                 @foreach ($this->users as $row)
                     <flux:table.row wire:key="{{ $row->id }}">
                         <flux:table.cell>
-                            <a href="{{ route('admin.users-edit', $row->id) }}" class="flex min-w-0 items-center gap-3">
+                            @php($manageable = in_array($row->id, $this->manageableIds, true))
+                            <{{ $manageable ? 'a' : 'div' }}
+                                @if ($manageable) href="{{ route('admin.users-edit', $row->id) }}" @endif
+                                class="flex min-w-0 items-center gap-3"
+                            >
                                 <flux:avatar :src="$row->photo_url" :name="$row->name" />
                                 <div class="min-w-0">
-                                    <flux:text
-                                        variant="strong"
-                                        class="truncate hover:underline"
-                                    >{{ $row->name }}</flux:text>
+                                    <flux:text variant="strong" @class(['truncate', 'hover:underline' => $manageable])>
+                                        {{ $row->name }}</flux:text>
                                     <flux:text class="truncate">{{ $row->email }}</flux:text>
                                 </div>
-                            </a>
+                            </{{ $manageable ? 'a' : 'div' }}>
                         </flux:table.cell>
 
                         <flux:table.cell class="whitespace-nowrap">{{ $row->role?->name }}</flux:table.cell>
@@ -292,10 +298,10 @@ return new class extends Component
                         </flux:table.cell>
 
                         <flux:table.cell>
-                            <flux:dropdown class="flex justify-end">
-                                <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" square />
-                                <flux:menu>
-                                    @if (auth()->user()?->can('users.edit') && in_array($row->id, $this->manageableIds, true))
+                            @if ($manageable)
+                                <flux:dropdown class="flex justify-end">
+                                    <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" square />
+                                    <flux:menu>
                                         <flux:menu.item icon="pencil" href="{{ route('admin.users-edit', $row->id) }}">
                                             {{ __('Edit') }}
                                         </flux:menu.item>
@@ -327,9 +333,9 @@ return new class extends Component
                                                 {{ __('Enable') }}
                                             </flux:menu.item>
                                         @endif
-                                    @endif
-                                </flux:menu>
-                            </flux:dropdown>
+                                    </flux:menu>
+                                </flux:dropdown>
+                            @endif
                         </flux:table.cell>
                     </flux:table.row>
                 @endforeach

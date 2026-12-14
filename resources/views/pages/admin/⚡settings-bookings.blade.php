@@ -287,9 +287,11 @@ return new class extends Component
             <flux:button size="sm" icon="plus" wire:click="addClosed">{{ __('Add closed days') }}</flux:button>
         </div>
 
-        <div>
-            <flux:button type="submit" variant="primary" icon="check">{{ __('Update') }}</flux:button>
-        </div>
+        @can('settings.edit')
+            <div>
+                <flux:button type="submit" variant="primary" icon="check">{{ __('Update') }}</flux:button>
+            </div>
+        @endcan
     </form>
 
     <div class="mt-12 max-w-2xl space-y-3">
@@ -298,11 +300,13 @@ return new class extends Component
         @if ($feedUrl !== '')
             <flux:input :value="$feedUrl" readonly copyable />
         @endif
-        <flux:button
-            size="sm"
-            icon="arrow-path"
-            wire:click="newFeedLink"
-        >{{ $feedUrl === '' ? __('Make a calendar link') : __('Make a new link') }}</flux:button>
+        @can('settings.edit')
+            <flux:button
+                size="sm"
+                icon="arrow-path"
+                wire:click="newFeedLink"
+            >{{ $feedUrl === '' ? __('Make a calendar link') : __('Make a new link') }}</flux:button>
+        @endcan
     </div>
 </x-admin.settings-layout>
 

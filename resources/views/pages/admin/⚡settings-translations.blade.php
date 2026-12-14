@@ -175,8 +175,12 @@ return new class extends Component
                                         $el.style.height = 'auto';
                                         $el.style.height = $el.scrollHeight + 'px';
                                     "
-                                    x-on:focus="original = $el.value"
-                                    x-on:blur="if ($el.value.trim() !== original.trim()) $wire.saveString(@js($hash), $el.value.trim())"
+                                    @can('settings.edit')
+                                        x-on:focus="original = $el.value"
+                                        x-on:blur="if ($el.value.trim() !== original.trim()) $wire.saveString(@js($hash), $el.value.trim())"
+                                    @else
+                                        readonly
+                                    @endcan
                                     rows="1"
                                     placeholder="{{ __('Write the :language translation here', ['language' => $this->localeNames[$locale]]) }}"
                                     class="focus:border-accent focus:ring-accent block w-full resize-none overflow-hidden rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-xs placeholder:text-zinc-400 focus:ring-1 focus:outline-none dark:border-white/10 dark:bg-white/10 dark:text-white dark:placeholder:text-zinc-500"

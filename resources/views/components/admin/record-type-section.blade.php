@@ -40,14 +40,16 @@
                 <flux:icon name="chevron-up" variant="micro" x-show="open" x-cloak />
             </flux:button>
 
-            <flux:button
-                size="sm"
-                variant="subtle"
-                square
-                icon="x-mark"
-                :tooltip="__('Remove')"
-                wire:click="confirmRemove('{{ $type['_key'] }}')"
-            />
+            @can('settings.edit')
+                <flux:button
+                    size="sm"
+                    variant="subtle"
+                    square
+                    icon="x-mark"
+                    :tooltip="__('Remove')"
+                    wire:click="confirmRemove('{{ $type['_key'] }}')"
+                />
+            @endcan
         </div>
 
         <div class="space-y-6 p-4" x-show="open" x-cloak>

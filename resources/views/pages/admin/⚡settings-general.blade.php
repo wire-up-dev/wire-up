@@ -217,16 +217,20 @@ return new class extends Component
                     :label="__('Speed up pages for visitors')"
                     :description="__('Keeps a ready-made copy of each page for visitors who are not signed in. Copies refresh by themselves whenever you change content or settings.')"
                 />
-                <flux:button
-                    size="sm"
-                    icon="arrow-path"
-                    wire:click="clearPageCache"
-                >{{ __('Clear saved copies') }}</flux:button>
+                @can('settings.edit')
+                    <flux:button
+                        size="sm"
+                        icon="arrow-path"
+                        wire:click="clearPageCache"
+                    >{{ __('Clear saved copies') }}</flux:button>
+                @endcan
             </div>
 
-            <div class="flex items-center gap-4">
-                <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-            </div>
+            @can('settings.edit')
+                <div class="flex items-center gap-4">
+                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                </div>
+            @endcan
         </div>
     </form>
 </x-admin.settings-layout>

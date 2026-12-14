@@ -143,38 +143,48 @@ return new class extends Component
                 @foreach ($this->categories as $row)
                     <flux:table.row wire:key="{{ $row->id }}">
                         <flux:table.cell>
-                            <a
-                                href="{{ route('admin.categories-edit', $row) }}"
-                                wire:navigate
-                                class="flex min-w-0 items-center gap-2"
-                            >
-                                <flux:text
-                                    variant="strong"
-                                    class="truncate hover:underline"
-                                >{{ $row->name !== '' ? $row->name : __('Untitled') }}</flux:text>
-                            </a>
+                            @can('categories.edit')
+                                <a
+                                    href="{{ route('admin.categories-edit', $row) }}"
+                                    wire:navigate
+                                    class="flex min-w-0 items-center gap-2"
+                                >
+                                    <flux:text
+                                        variant="strong"
+                                        class="truncate hover:underline"
+                                    >{{ $row->name !== '' ? $row->name : __('Untitled') }}</flux:text>
+                                </a>
+                            @else
+                                <flux:text variant="strong" class="truncate">
+                                    {{ $row->name !== '' ? $row->name : __('Untitled') }}</flux:text>
+                            @endcan
                         </flux:table.cell>
                         <flux:table.cell>{{ $row->records_count + $row->pages_count }}</flux:table.cell>
                         <flux:table.cell>{{ $row->updated_at?->format('M d, Y H:i') }}</flux:table.cell>
                         <flux:table.cell>
-                            <flux:dropdown class="flex justify-end">
-                                <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" square />
-                                <flux:menu>
-                                    @can('categories.edit')
-                                        <flux:menu.item icon="pencil" href="{{ route('admin.categories-edit', $row) }}">
-                                            {{ __('Edit') }}</flux:menu.item>
-                                    @endcan
-                                    @can('categories.delete')
-                                        <flux:menu.separator />
-                                        <flux:menu.item
-                                            icon="trash"
-                                            variant="danger"
-                                            wire:click="confirmDelete({{ $row->id }})"
-                                        >
-                                            {{ __('Delete') }}</flux:menu.item>
-                                    @endcan
-                                </flux:menu>
-                            </flux:dropdown>
+                            @canany(['categories.edit', 'categories.delete'])
+                                <flux:dropdown class="flex justify-end">
+                                    <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" square />
+                                    <flux:menu>
+                                        @can('categories.edit')
+                                            <flux:menu.item
+                                                icon="pencil"
+                                                href="{{ route('admin.categories-edit', $row) }}"
+                                            >
+                                                {{ __('Edit') }}</flux:menu.item>
+                                        @endcan
+                                        @can('categories.delete')
+                                            <flux:menu.separator />
+                                            <flux:menu.item
+                                                icon="trash"
+                                                variant="danger"
+                                                wire:click="confirmDelete({{ $row->id }})"
+                                            >
+                                                {{ __('Delete') }}</flux:menu.item>
+                                        @endcan
+                                    </flux:menu>
+                                </flux:dropdown>
+                            @endcanany
                         </flux:table.cell>
                     </flux:table.row>
                 @endforeach

@@ -147,9 +147,11 @@ return new class extends Component
                 <flux:button icon="plus" wire:click="addGuide">{{ __('Add guide') }}</flux:button>
             @endif
 
-            <div>
-                <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
-            </div>
+            @can('settings.edit')
+                <div>
+                    <flux:button type="submit" variant="primary" icon="check"> {{ __('Update') }} </flux:button>
+                </div>
+            @endcan
         </div>
     </form>
 </x-admin.settings-layout>
