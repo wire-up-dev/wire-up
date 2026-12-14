@@ -20,6 +20,7 @@ use App\Services\UpdateService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 function staffWithoutActivityLog(string $name): User
@@ -32,6 +33,18 @@ function staffWithoutActivityLog(string $name): User
     ]);
 
     return User::factory()->role($role)->create(['name' => $name, 'active' => true]);
+}
+
+function dashboardStats(Testable $component): string
+{
+    $component->update(calls: [[
+        'method' => '__lazyLoadIsland',
+        'params' => [],
+        'path' => '',
+        'metadata' => ['island' => ['name' => 'stats', 'mode' => 'morph']],
+    ]]);
+
+    return implode('', $component->effects['islandFragments'] ?? []);
 }
 
 it('can render the dashboard screen', function (): void {
@@ -107,11 +120,12 @@ it('shows content breakdown and recent activity', function (): void {
 
     $this->actingAs(staffWithoutActivityLog('Content Editor'));
 
-    Livewire::test('pages::admin.dashboard')
+    $component = Livewire::test('pages::admin.dashboard')
         ->assertOk()
         ->assertSee('Products')
-        ->assertSee('Live Widget')
-        ->assertSee('Published items');
+        ->assertSee('Live Widget');
+
+    expect(dashboardStats($component))->toContain('Published items');
 });
 
 it('draws the last seven days under each stat, with empty days as zero', function (): void {
@@ -128,9 +142,11 @@ it('draws the last seven days under each stat, with empty days as zero', functio
 
     $this->actingAsAdmin();
 
-    $trends = Livewire::test('pages::admin.dashboard')
-        ->assertSeeHtml('data-sparkline')
-        ->instance()->trends;
+    $component = Livewire::test('pages::admin.dashboard');
+
+    expect(dashboardStats($component))->toContain('data-sparkline');
+
+    $trends = $component->instance()->trends;
 
     $days = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
     $series = fn (array $values): array => array_map(fn (string $date, int $value): array => ['date' => $date, 'value' => $value], $days, $values);
@@ -149,9 +165,9 @@ it('shows unread message count and latest messages', function (): void {
 
     $this->actingAsAdmin();
 
-    Livewire::test('pages::admin.dashboard')
-        ->assertSee('Ada Lovelace')
-        ->assertSee('Unread messages');
+    $component = Livewire::test('pages::admin.dashboard')->assertSee('Ada Lovelace');
+
+    expect(dashboardStats($component))->toContain('Unread messages');
 });
 
 it('leaves messages off the dashboard and the sidebar while the site has no form', function (): void {
@@ -172,7 +188,7 @@ it('shows messages on the dashboard and the sidebar once a page has a form', fun
     $this->actingAsAdmin()->get(route('admin.dashboard'))
         ->assertOk()
         ->assertSee(route('admin.inbox-index'), false)
-        ->assertSee('Unread messages')
+        ->assertSee('Latest messages')
         ->assertSee('No messages yet.');
 })->with([BlockType::CONTACT_FORM, BlockType::NEWSLETTER]);
 
@@ -253,7 +269,9 @@ it('counts distinct anonymous visitors rather than session rows', function (): v
 
     expect($component->instance()->visitorsOnline)->toBe(3);
 
-    $component->assertSee('Online now')->assertSee('Users online');
+    $component->assertSee('Users online');
+
+    expect(dashboardStats($component))->toContain('Online now');
 });
 
 it('reports no visitors online when sessions are not stored in the database', function (): void {
@@ -276,9 +294,10 @@ it('adds users and visitors together in the online tile', function (): void {
         ['id' => 'visitor-3', 'user_id' => null, 'ip_address' => '10.1.0.3', 'user_agent' => 'Mozilla/5.0 (Macintosh) Chrome/141.0 Safari/537.36', 'payload' => '', 'last_activity' => now()->getTimestamp()],
     ]);
 
-    $component = Livewire::actingAs($admin)->test('pages::admin.dashboard')->assertSee('Online now');
+    $component = Livewire::actingAs($admin)->test('pages::admin.dashboard');
 
-    expect($component->instance()->onlineUsers->count() + $component->instance()->visitorsOnline)->toBe(5);
+    expect(dashboardStats($component))->toContain('Online now')
+        ->and($component->instance()->onlineUsers->count() + $component->instance()->visitorsOnline)->toBe(5);
 });
 
 it('warns on the dashboard when no email provider can deliver', function (): void {
@@ -308,4 +327,30 @@ it('drops the email warning when the site smtp settings are filled in', function
 
     Livewire::test('pages::admin.dashboard')
         ->assertDontSee('No email provider is set up');
+});
+
+it('shows skeletons until the stats load, then refreshes the stats and side cards every 30 seconds', function (): void {
+    $this->actingAsAdmin();
+
+    $component = Livewire::test('pages::admin.dashboard')
+        ->assertSeeHtml('data-stats-loading')
+        ->assertDontSee('Published items')
+        ->assertSeeHtml('wire:poll.30s.visible');
+
+    expect(dashboardStats($component))->toContain('Published items')
+        ->toContain('wire:poll.30s.visible')
+        ->not->toContain('data-stats-loading');
+});
+
+it('marks the online tile with a pulsing dot only while someone is online', function (): void {
+    config()->set('session.driver', 'array');
+    $this->actingAsAdmin();
+
+    expect(dashboardStats(Livewire::test('pages::admin.dashboard')))->not->toContain('data-online-pulse');
+
+    User::factory()->create(['name' => 'Grace Hopper', 'active' => true, 'role' => 'admin', 'last_seen_at' => now()]);
+
+    $component = Livewire::test('pages::admin.dashboard')->assertSeeInOrder(['Users online', 'Grace Hopper']);
+
+    expect(dashboardStats($component))->toContain('data-online-pulse');
 });

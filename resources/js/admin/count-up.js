@@ -31,16 +31,39 @@ const format = (parts, value) => {
 
 export default () => ({
     frame: 0,
+    shown: "",
+    observer: null,
 
     init() {
-        const text = this.$el.textContent.trim();
+        this.animate(0, this.$el.textContent.trim());
+
+        this.observer = new MutationObserver(() => {
+            const text = this.$el.textContent.trim();
+
+            if (text !== this.shown) {
+                this.animate(parse(this.shown)?.number ?? 0, text);
+            }
+        });
+
+        this.observer.observe(this.$el, {
+            characterData: true,
+            childList: true,
+            subtree: true,
+        });
+    },
+
+    animate(from, text) {
+        cancelAnimationFrame(this.frame);
+
         const parts = parse(text);
 
         if (
             !parts ||
-            parts.number === 0 ||
+            parts.number === from ||
             matchMedia("(prefers-reduced-motion: reduce)").matches
         ) {
+            this.show(text);
+
             return;
         }
 
@@ -50,19 +73,31 @@ export default () => ({
             const progress = Math.min(1, (now - started) / DURATION);
             const eased = 1 - (1 - progress) ** 3;
 
-            this.$el.textContent =
-                progress < 1 ? format(parts, parts.number * eased) : text;
+            this.show(
+                progress < 1
+                    ? format(parts, from + (parts.number - from) * eased)
+                    : text,
+            );
 
             if (progress < 1) {
                 this.frame = requestAnimationFrame(step);
             }
         };
 
-        this.$el.textContent = format(parts, 0);
+        this.show(format(parts, from));
         this.frame = requestAnimationFrame(step);
+    },
+
+    show(text) {
+        this.shown = text;
+
+        if (this.$el.textContent !== text) {
+            this.$el.textContent = text;
+        }
     },
 
     destroy() {
         cancelAnimationFrame(this.frame);
+        this.observer?.disconnect();
     },
 });

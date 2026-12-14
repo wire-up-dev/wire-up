@@ -357,9 +357,30 @@ return new class extends Component
         @endif
     @endcan
 
-    @island
+    @island(name: 'stats', defer: true)
+        @placeholder
+            @php($showsUnreadMessages = $this->showsInbox && auth()->user()?->can('inbox.view'))
+            <div
+                @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-4' => $showsUnreadMessages, 'xl:grid-cols-3' => ! $showsUnreadMessages])
+                data-stats-loading
+            >
+                @foreach (range(1, $showsUnreadMessages ? 4 : 3) as $card)
+                    <flux:card class="flex items-center gap-4 pb-10">
+                        <flux:skeleton animate="shimmer" class="size-12 shrink-0 rounded-xl" />
+                        <div class="grid flex-1 gap-2">
+                            <flux:skeleton animate="shimmer" class="h-7 w-16" />
+                            <flux:skeleton animate="shimmer" class="h-4 w-28" />
+                        </div>
+                    </flux:card>
+                @endforeach
+            </div>
+        @endplaceholder
+
         @php($showsUnreadMessages = $this->showsInbox && auth()->user()?->can('inbox.view'))
-        <div @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-4' => $showsUnreadMessages, 'xl:grid-cols-3' => ! $showsUnreadMessages])>
+        <div
+            @class(['grid gap-4 sm:grid-cols-2', 'xl:grid-cols-4' => $showsUnreadMessages, 'xl:grid-cols-3' => ! $showsUnreadMessages])
+            wire:poll.30s.visible
+        >
             @php($media = $this->mediaStats())
             @php($trends = $this->trends())
             <flux:card class="relative flex items-center gap-4 overflow-hidden pb-10">
@@ -415,16 +436,23 @@ return new class extends Component
                 <x-admin.sparkline :points="$trends['media']" :label="__('Uploads')" tone="violet" />
             </flux:card>
 
+            @php($onlineNow = $this->onlineUsers->count() + $this->visitorsOnline)
             <flux:card class="relative flex items-center gap-4 overflow-hidden pb-10">
-                <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div class="relative flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                     <flux:icon name="users" class="size-6" />
+                    @if ($onlineNow > 0)
+                        <span class="absolute top-2 right-2 flex size-2" data-online-pulse>
+                            <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden"></span>
+                            <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+                        </span>
+                    @endif
                 </div>
                 <div class="min-w-0">
                     <flux:heading
                         size="xl"
                         class="tabular-nums"
                         x-data="countUp"
-                    >{{ number_format($this->onlineUsers->count() + $this->visitorsOnline) }}</flux:heading>
+                    >{{ number_format($onlineNow) }}</flux:heading>
                     <flux:subheading>{{ __('Online now') }}</flux:subheading>
                 </div>
                 <x-admin.sparkline :points="$trends['views']" :label="__('Page views')" tone="emerald" />
@@ -558,183 +586,197 @@ return new class extends Component
         @endisland
 
         <div class="space-y-6">
-            @island
-                @can('inbox.view')
-                    @if ($this->showsInbox)
-                        <flux:card class="space-y-4">
-                            <div class="flex items-center justify-between">
-                                <flux:heading size="lg">{{ __('Latest messages') }}</flux:heading>
-                                <flux:button
-                                    size="sm"
-                                    variant="ghost"
-                                    inset
-                                    :href="route('admin.inbox-index')"
-                                    wire:navigate
-                                >{{ __('View all') }}</flux:button>
-                            </div>
-                            @if ($this->latestMessages->isEmpty())
-                                <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No messages yet.') }}</flux:text>
-                            @else
-                                <div class="divide-y divide-zinc-100 dark:divide-white/5">
-                                    @foreach ($this->latestMessages as $message)
-                                        <a
-                                            href="{{ route('admin.inbox-show', $message) }}"
-                                            wire:navigate
-                                            wire:key="msg-{{ $message->id }}"
-                                            class="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
-                                        >
-                                            <div class="min-w-0 flex-1">
-                                                <div class="flex items-center gap-1">
-                                                    <flux:heading
+            @island(name: 'side')
+                <div class="space-y-6" wire:poll.30s.visible>
+                    @can('inbox.view')
+                        @if ($this->showsInbox)
+                            <flux:card class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <flux:heading size="lg">{{ __('Latest messages') }}</flux:heading>
+                                    <flux:button
+                                        size="sm"
+                                        variant="ghost"
+                                        inset
+                                        :href="route('admin.inbox-index')"
+                                        wire:navigate
+                                    >{{ __('View all') }}</flux:button>
+                                </div>
+                                @if ($this->latestMessages->isEmpty())
+                                    <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No messages yet.') }}</flux:text>
+                                @else
+                                    <div class="divide-y divide-zinc-100 dark:divide-white/5">
+                                        @foreach ($this->latestMessages as $message)
+                                            <a
+                                                href="{{ route('admin.inbox-show', $message) }}"
+                                                wire:navigate
+                                                wire:key="msg-{{ $message->id }}"
+                                                class="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
+                                            >
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex items-center gap-1">
+                                                        <flux:heading
+                                                            size="sm"
+                                                            class="truncate"
+                                                        >{{ $message->name ?: ($message->email ?: __('Anonymous')) }}</flux:heading>
+                                                        <span
+                                                            @class([
+                                                                'shrink-0 rounded-full',
+                                                                'size-2 bg-sky-500 animate-pulse' => $message->read_at === null,
+                                                            ])
+                                                        ></span>
+                                                    </div>
+                                                    <flux:text
                                                         size="sm"
                                                         class="truncate"
-                                                    >{{ $message->name ?: ($message->email ?: __('Anonymous')) }}</flux:heading>
-                                                    <span
-                                                        @class([
-                                                            'shrink-0 rounded-full',
-                                                            'size-2 bg-sky-500 animate-pulse' => $message->read_at === null,
-                                                        ])
-                                                    ></span>
+                                                    >{{ $message->subject ?: \Illuminate\Support\Str::limit(strip_tags((string) $message->message), 40) }}</flux:text>
                                                 </div>
                                                 <flux:text
                                                     size="sm"
-                                                    class="truncate"
-                                                >{{ $message->subject ?: \Illuminate\Support\Str::limit(strip_tags((string) $message->message), 40) }}</flux:text>
-                                            </div>
-                                            <flux:text
-                                                size="sm"
-                                                class="shrink-0"
-                                                variant="subtle"
-                                            >{{ $message->created_at->diffForHumans(short: true) }}</flux:text>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </flux:card>
-                    @endif
-                @endcan
+                                                    class="shrink-0"
+                                                    variant="subtle"
+                                                >{{ $message->created_at->diffForHumans(short: true) }}</flux:text>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </flux:card>
+                        @endif
+                    @endcan
 
-                @can('bookings.view')
-                    @if ($this->showsBookings)
-                        @php
-                            $bookingZone = resolve(\App\Services\BookingService::class)->timezone();
-                        @endphp
-                        <flux:card class="space-y-4" data-upcoming-bookings>
-                            <div class="flex items-center justify-between">
-                                <flux:heading size="lg">{{ __('Upcoming bookings') }}</flux:heading>
-                                <flux:button
-                                    size="sm"
-                                    variant="ghost"
-                                    inset
-                                    :href="route('admin.bookings-index')"
-                                    wire:navigate
-                                >{{ __('View all') }}</flux:button>
-                            </div>
-                            @if ($this->upcomingBookings->isEmpty())
-                                <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No upcoming bookings.') }}</flux:text>
-                            @else
-                                <div class="divide-y divide-zinc-100 dark:divide-white/5">
-                                    @foreach ($this->upcomingBookings as $booking)
-                                        <a
-                                            href="{{ route('admin.bookings-show', $booking) }}"
-                                            wire:navigate
-                                            wire:key="booking-{{ $booking->id }}"
-                                            class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                                        >
-                                            <div class="min-w-0 flex-1">
-                                                <flux:heading
-                                                    size="sm"
-                                                    class="truncate"
-                                                >{{ $booking->label() }}</flux:heading>
+                    @can('bookings.view')
+                        @if ($this->showsBookings)
+                            @php
+                                $bookingZone = resolve(\App\Services\BookingService::class)->timezone();
+                            @endphp
+                            <flux:card class="space-y-4" data-upcoming-bookings>
+                                <div class="flex items-center justify-between">
+                                    <flux:heading size="lg">{{ __('Upcoming bookings') }}</flux:heading>
+                                    <flux:button
+                                        size="sm"
+                                        variant="ghost"
+                                        inset
+                                        :href="route('admin.bookings-index')"
+                                        wire:navigate
+                                    >{{ __('View all') }}</flux:button>
+                                </div>
+                                @if ($this->upcomingBookings->isEmpty())
+                                    <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No upcoming bookings.') }}</flux:text>
+                                @else
+                                    <div class="divide-y divide-zinc-100 dark:divide-white/5">
+                                        @foreach ($this->upcomingBookings as $booking)
+                                            <a
+                                                href="{{ route('admin.bookings-show', $booking) }}"
+                                                wire:navigate
+                                                wire:key="booking-{{ $booking->id }}"
+                                                class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                                            >
+                                                <div class="min-w-0 flex-1">
+                                                    <flux:heading
+                                                        size="sm"
+                                                        class="truncate"
+                                                    >{{ $booking->label() }}</flux:heading>
+                                                    <flux:text
+                                                        size="sm"
+                                                        class="truncate"
+                                                    >{{ $booking->service_name }}</flux:text>
+                                                </div>
                                                 <flux:text
                                                     size="sm"
-                                                    class="truncate"
-                                                >{{ $booking->service_name }}</flux:text>
-                                            </div>
-                                            <flux:text
-                                                size="sm"
-                                                class="shrink-0 tabular-nums"
-                                            >{{ $booking->starts_at->setTimezone($bookingZone)->locale(app()->getLocale())->isoFormat('ddd D MMM, LT') }}</flux:text>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </flux:card>
-                    @endif
-                @endcan
+                                                    class="shrink-0 tabular-nums"
+                                                >{{ $booking->starts_at->setTimezone($bookingZone)->locale(app()->getLocale())->isoFormat('ddd D MMM, LT') }}</flux:text>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </flux:card>
+                        @endif
+                    @endcan
 
-                @can('orders.view')
-                    @if ($this->showsOrders)
-                        @php
-                            $shop = resolve(\App\Services\ShopService::class);
-                        @endphp
-                        <flux:card class="space-y-4">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <flux:heading size="lg">{{ __('Latest orders') }}</flux:heading>
-                                    <flux:text size="sm">{{ __(':amount this month', ['amount' => $shop->formatMinor($this->revenueThisMonth)]) }}</flux:text>
+                    @can('orders.view')
+                        @if ($this->showsOrders)
+                            @php
+                                $shop = resolve(\App\Services\ShopService::class);
+                            @endphp
+                            <flux:card class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('Latest orders') }}</flux:heading>
+                                        <flux:text size="sm">{{ __(':amount this month', ['amount' => $shop->formatMinor($this->revenueThisMonth)]) }}</flux:text>
+                                    </div>
+                                    <flux:button
+                                        size="sm"
+                                        variant="ghost"
+                                        inset
+                                        :href="route('admin.orders-index')"
+                                        wire:navigate
+                                    >{{ __('View all') }}</flux:button>
                                 </div>
-                                <flux:button
-                                    size="sm"
-                                    variant="ghost"
-                                    inset
-                                    :href="route('admin.orders-index')"
-                                    wire:navigate
-                                >{{ __('View all') }}</flux:button>
+                                @if ($this->latestOrders->isEmpty())
+                                    <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No orders yet.') }}</flux:text>
+                                @else
+                                    <div class="divide-y divide-zinc-100 dark:divide-white/5">
+                                        @foreach ($this->latestOrders as $order)
+                                            <a
+                                                href="{{ route('admin.orders-show', $order) }}"
+                                                wire:navigate
+                                                wire:key="order-{{ $order->id }}"
+                                                class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                                            >
+                                                <div class="min-w-0 flex-1">
+                                                    <flux:heading
+                                                        size="sm"
+                                                        class="truncate"
+                                                    >{{ $order->name ?: ($order->email ?: $order->reference) }}</flux:heading>
+                                                    <flux:text size="sm">{{ $order->status->label() }}</flux:text>
+                                                </div>
+                                                <flux:text
+                                                    size="sm"
+                                                    class="shrink-0 tabular-nums"
+                                                >{{ $shop->formatMinor($order->total_amount, $order->currency) }}</flux:text>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </flux:card>
+                        @endif
+                    @endcan
+
+                    @can('users.view')
+                        <flux:card class="space-y-4">
+                            <div class="flex items-center gap-2">
+                                <flux:heading size="lg">{{ __('Users online') }}</flux:heading>
+                                <span class="relative flex size-2" aria-hidden="true">
+                                    <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden"></span>
+                                    <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+                                </span>
                             </div>
-                            @if ($this->latestOrders->isEmpty())
-                                <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No orders yet.') }}</flux:text>
+                            @if ($this->onlineUsers->isEmpty())
+                                <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No one else is online.') }}</flux:text>
                             @else
-                                <div class="divide-y divide-zinc-100 dark:divide-white/5">
-                                    @foreach ($this->latestOrders as $order)
-                                        <a
-                                            href="{{ route('admin.orders-show', $order) }}"
-                                            wire:navigate
-                                            wire:key="order-{{ $order->id }}"
-                                            class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                                        >
+                                <div class="flex flex-col gap-3">
+                                    @foreach ($this->onlineUsers as $user)
+                                        <div class="flex items-center gap-3" wire:key="online-{{ $user->id }}">
+                                            <span class="relative shrink-0">
+                                                <flux:avatar size="sm" :name="$user->name" :src="$user->photo_url" />
+                                                <span class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-700"></span>
+                                            </span>
                                             <div class="min-w-0 flex-1">
                                                 <flux:heading
                                                     size="sm"
                                                     class="truncate"
-                                                >{{ $order->name ?: ($order->email ?: $order->reference) }}</flux:heading>
-                                                <flux:text size="sm">{{ $order->status->label() }}</flux:text>
+                                                >{{ $user->name }}</flux:heading>
+                                                <flux:text
+                                                    size="sm"
+                                                    class="text-zinc-500 dark:text-zinc-400"
+                                                >{{ $user->last_seen_at?->diffForHumans() }}</flux:text>
                                             </div>
-                                            <flux:text
-                                                size="sm"
-                                                class="shrink-0 tabular-nums"
-                                            >{{ $shop->formatMinor($order->total_amount, $order->currency) }}</flux:text>
-                                        </a>
+                                        </div>
                                     @endforeach
                                 </div>
                             @endif
                         </flux:card>
-                    @endif
-                @endcan
-
-                @can('users.view')
-                    <flux:card class="space-y-4">
-                        <flux:heading size="lg">{{ __('Users online') }}</flux:heading>
-                        @if ($this->onlineUsers->isEmpty())
-                            <flux:text class="text-zinc-500 dark:text-zinc-400">{{ __('No one else is online.') }}</flux:text>
-                        @else
-                            <div class="flex flex-col gap-3">
-                                @foreach ($this->onlineUsers as $user)
-                                    <div class="flex items-center gap-3" wire:key="online-{{ $user->id }}">
-                                        <flux:avatar size="sm" :name="$user->name" :src="$user->photo_url" />
-                                        <div class="min-w-0 flex-1">
-                                            <flux:heading size="sm" class="truncate">{{ $user->name }}</flux:heading>
-                                            <flux:text
-                                                size="sm"
-                                                class="text-zinc-500 dark:text-zinc-400"
-                                            >{{ $user->last_seen_at?->diffForHumans() }}</flux:text>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </flux:card>
-                @endcan
+                    @endcan
+                </div>
             @endisland
         </div>
     </div>

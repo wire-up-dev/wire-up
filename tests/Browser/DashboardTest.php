@@ -31,6 +31,25 @@ it('counts stat numbers up from zero, keeping their prefix, suffix and decimals'
         ->assertNoJavaScriptErrors();
 });
 
+it('counts from the old number to the new one when a stat changes', function (): void {
+    $this->actingAsAdmin();
+
+    $page = visit(route('admin.dashboard'));
+
+    $page->assertSee('Published items')
+        ->script("document.body.insertAdjacentHTML('beforeend', '<span id=\"count-probe\" x-data=\"countUp\">100</span>'); void 0");
+
+    $page->wait(1)->assertScript("document.getElementById('count-probe').textContent", '100');
+
+    $page->script("window.countFrames = []; const probe = document.getElementById('count-probe'); new MutationObserver(() => window.countFrames.push(probe.textContent)).observe(probe, { childList: true, characterData: true, subtree: true }); probe.textContent = '200'; void 0");
+
+    $page->wait(1)
+        ->assertScript("document.getElementById('count-probe').textContent", '200')
+        ->assertScript('window.countFrames.some((frame) => Number(frame) > 100 && Number(frame) < 200)', true)
+        ->assertScript('window.countFrames.every((frame) => Number(frame) >= 100)', true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('shows stat numbers straight away when motion is reduced', function (): void {
     $this->actingAsAdmin();
 
