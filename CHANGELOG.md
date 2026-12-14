@@ -45,6 +45,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Analytics numbers count up when they load or change, the sections fade while a new date range loads, and the "Analytics unavailable" warning has an Open integrations button for staff who can open Settings.
 - Importing a site on Export / Import is now two steps: the form is replaced by the bundle check, which says when the bundle was exported and from which Wire Up version and can be dismissed to check another file. Uploads show a progress bar, and a running import lists its steps with the current one marked.
 - In the media library, clicking a file marks it selected straight away instead of waiting for the server, files are buttons you can reach and pick with the keyboard, the file picker only offers the kinds of file the field takes, and downloading several files with the same name numbers them in the ZIP (photo.jpg, photo (2).jpg).
+- Wire Up installs and runs on PHP 8.6 as well as 8.5. The money library behind the shop was the last package that refused 8.6, and CI now runs the test suite on both versions.
 
 ## v0.9.6 — 2026-11-27
 

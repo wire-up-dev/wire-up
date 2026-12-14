@@ -119,7 +119,7 @@ composer test:lint
 
 ### Server installation
 
-Requirements on the server: PHP 8.5, Composer, git. No database server is needed — Wire Up uses SQLite by default (MySQL and PostgreSQL are supported alternatives). Bun is only needed when the frontend has to be built on the server: an install from a branch instead of a release, or a fork that does not publish its own frontend assets. Releases older than v0.8.0 are built with Node.js and npm instead.
+Requirements on the server: PHP 8.5 or 8.6, Composer, git. No database server is needed — Wire Up uses SQLite by default (MySQL and PostgreSQL are supported alternatives). Bun is only needed when the frontend has to be built on the server: an install from a branch instead of a release, or a fork that does not publish its own frontend assets. Releases older than v0.8.0 are built with Node.js and npm instead.
 
 1. Add a **deploy key** (read-only SSH key) to the GitHub repository and clone it:
 
