@@ -46,6 +46,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 - Importing a site on Export / Import is now two steps: the form is replaced by the bundle check, which says when the bundle was exported and from which Wire Up version and can be dismissed to check another file. Uploads show a progress bar, and a running import lists its steps with the current one marked.
 - In the media library, clicking a file marks it selected straight away instead of waiting for the server, files are buttons you can reach and pick with the keyboard, the file picker only offers the kinds of file the field takes, and downloading several files with the same name numbers them in the ZIP (photo.jpg, photo (2).jpg).
 - Wire Up installs and runs on PHP 8.6 as well as 8.5. The money library behind the shop was the last package that refused 8.6, and CI now runs the test suite on both versions.
+- Security updates for the libraries Wire Up is built on: Laravel 13.48, Livewire 4.4.13, Symfony 8.2, Guzzle 8.8, Carbon 3.15.2, CommonMark and the passkey libraries move to versions that fix every published advisory against them. These include a critical one in Symfony's PSR-7 bridge, where a `#` in the query string could get past signed links and poison the page cache, and high-severity ones in Laravel, Symfony and the passkey code.
 
 ## v0.9.6 — 2026-11-27
 
