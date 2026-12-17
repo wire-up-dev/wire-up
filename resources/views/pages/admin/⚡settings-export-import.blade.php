@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Jobs\RunSiteImport;
-use App\Services\SiteExporter;
 use App\Services\SiteImporter;
 use App\Services\TransferService;
 use App\Services\UploadLimit;
@@ -16,7 +15,6 @@ use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 return new class extends Component
 {
@@ -64,24 +62,6 @@ return new class extends Component
     public function refreshState(): void
     {
         $this->forgetInspection();
-    }
-
-    public function export(SiteExporter $exporter): StreamedResponse
-    {
-        $this->authorize('settings.edit');
-
-        $path = config()->string('wireup.transfer_path').'/'.SiteExporter::bundleName();
-
-        $exporter->export($path, $this->withSecrets && $this->maySeeSecrets());
-
-        return response()->streamDownload(
-            function () use ($path): void {
-                echo (string) File::get($path);
-                File::delete($path);
-            },
-            basename($path),
-            ['Content-Type' => 'application/zip'],
-        );
     }
 
     public function maySeeSecrets(): bool
@@ -260,7 +240,11 @@ return new class extends Component
                 @endif
 
                 @can('settings.edit')
-                    <flux:button wire:click="export" variant="primary" icon="arrow-down-tray">
+                    <flux:button
+                        :href="route('admin.settings-export-download', $withSecrets && $this->maySeeSecrets() ? ['secrets' => 1] : [])"
+                        variant="primary"
+                        icon="arrow-down-tray"
+                    >
                         {{ __('Download bundle') }}</flux:button>
                 @endcan
             </div>

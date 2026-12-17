@@ -2,6 +2,10 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
+## Unreleased
+
+- Exporting a large site works. The bundle is now sent straight from disk instead of being loaded into memory, which failed with a server error once the site's media outgrew the PHP memory limit.
+
 ## v0.10.0 — 2026-12-16
 
 - Security updates for the libraries Wire Up is built on: Laravel 13.48, Livewire 4.4.13, Symfony 8.2, Guzzle 8.8, Carbon 3.15.2, CommonMark and the passkey libraries move to versions that fix every published advisory against them. These include a critical one in Symfony's PSR-7 bridge, where a `#` in the query string could get past signed links and poison the page cache, and high-severity ones in Laravel, Symfony and the passkey code.

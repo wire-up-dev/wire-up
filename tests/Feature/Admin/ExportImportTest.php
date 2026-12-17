@@ -16,9 +16,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
-use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 beforeEach(function (): void {
     config()->set('wireup.transfer_path', storage_path('framework/testing/screen-'.Str::random(8)));
@@ -64,55 +65,64 @@ it('redirects non-admins away', function (): void {
         ->assertRedirectToRoute('home');
 });
 
-it('streams a bundle download', function (): void {
+it('streams a bundle download from disk and deletes it once sent', function (): void {
+    $response = $this->actingAsAdmin()
+        ->get(route('admin.settings-export-download'))
+        ->assertOk()
+        ->assertDownload(SiteExporter::bundleName());
+
+    expect($response->baseResponse)->toBeInstanceOf(BinaryFileResponse::class)
+        ->and(File::glob(config()->string('wireup.transfer_path').'/*.zip'))->toHaveCount(1);
+
+    ob_start();
+    $response->baseResponse->sendContent();
+    ob_end_clean();
+
+    expect(File::glob(config()->string('wireup.transfer_path').'/*.zip'))->toBeEmpty();
+});
+
+it('links the download button to the export route', function (): void {
     $this->actingAsAdmin();
 
-    $response = Livewire::test('pages::admin.settings-export-import')->call('export');
-
-    $response->assertFileDownloaded();
-
-    expect(File::glob(config()->string('wireup.transfer_path').'/site-*.zip'))->toBeEmpty();
+    Livewire::test('pages::admin.settings-export-import')
+        ->assertSeeHtml('href="'.route('admin.settings-export-download').'"')
+        ->set('withSecrets', true)
+        ->assertSeeHtml('href="'.route('admin.settings-export-download', ['secrets' => 1]).'"');
 });
 
 it('includes secrets in the download when asked', function (): void {
     Settings::set(['pexels_api_key' => 'secret-key']);
 
-    $this->actingAsAdmin();
+    $response = $this->actingAsAdmin()
+        ->get(route('admin.settings-export-download', ['secrets' => 1]))
+        ->assertDownload();
 
-    $component = Livewire::test('pages::admin.settings-export-import')
-        ->assertSee('Include API keys and mail credentials')
-        ->set('withSecrets', true)
-        ->call('export')
-        ->assertFileDownloaded();
-
-    expect(downloadedBundleSite($component))->toContain('pexels_api_key');
+    expect(downloadedBundleSite($response))->toContain('pexels_api_key');
 });
 
 it('leaves secrets out for staff who are not owners, even when asked', function (): void {
     Settings::set(['pexels_api_key' => 'secret-key']);
     $role = Role::query()->create(['key' => 'settings-admin', 'name' => 'Settings admin', 'abilities' => ['settings.view', 'settings.edit'], 'bypass' => false, 'is_protected' => false]);
+    $staff = User::factory()->role($role)->create(['active' => true]);
 
-    $this->actingAs(User::factory()->role($role)->create(['active' => true]));
-
-    $component = Livewire::test('pages::admin.settings-export-import')
+    Livewire::actingAs($staff)->test('pages::admin.settings-export-import')
         ->assertDontSee('Include API keys and mail credentials')
         ->set('withSecrets', true)
-        ->call('export')
-        ->assertFileDownloaded();
+        ->assertSeeHtml('href="'.route('admin.settings-export-download').'"');
 
-    expect(downloadedBundleSite($component))->not->toContain('pexels_api_key');
+    $response = $this->actingAs($staff)
+        ->get(route('admin.settings-export-download', ['secrets' => 1]))
+        ->assertDownload();
+
+    expect(downloadedBundleSite($response))->not->toContain('pexels_api_key');
 });
 
-function downloadedBundleSite(Testable $component): string
+function downloadedBundleSite(TestResponse $response): string
 {
-    $path = tempnam(sys_get_temp_dir(), 'bundle');
-    file_put_contents($path, base64_decode((string) data_get($component->effects, 'download.content')));
-
     $zip = new ZipArchive;
-    $zip->open($path);
+    $zip->open($response->baseResponse->getFile()->getPathname());
     $site = (string) $zip->getFromName(SiteBundle::SITE_ENTRY);
     $zip->close();
-    File::delete($path);
 
     return $site;
 }

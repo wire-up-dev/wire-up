@@ -6,6 +6,7 @@ use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\ImageController;
 use App\Http\Controllers\MediaFileController;
 use App\Http\Controllers\OffsiteBackupDownloadController;
+use App\Http\Controllers\SiteExportDownloadController;
 use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::admin.dashboard')->name('dashboard');
@@ -90,6 +91,9 @@ Route::middleware('can:settings.view')->group(function (): void {
     Route::livewire('settings/export-import', 'pages::admin.settings-export-import')->name('settings-export-import');
     Route::livewire('settings/backups', 'pages::admin.settings-backups')->name('settings-backups');
     Route::livewire('redirects', 'pages::admin.redirects-index')->name('redirects-index');
+    Route::get('settings/export-import/download', SiteExportDownloadController::class)
+        ->middleware('can:settings.edit')
+        ->name('settings-export-download');
     Route::get('settings/backups/{file}', BackupDownloadController::class)
         ->where('file', '[A-Za-z0-9._-]+')
         ->middleware('can:settings.edit')

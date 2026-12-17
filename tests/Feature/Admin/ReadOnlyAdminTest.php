@@ -49,6 +49,7 @@ it('hides the actions that change things from settings viewers', function (): vo
     Livewire::test('pages::admin.settings-export-import')
         ->assertDontSee('Download bundle')
         ->assertDontSee('Check bundle');
+    $this->get(route('admin.settings-export-download'))->assertForbidden();
     Livewire::test('pages::admin.settings-integrations')->assertDontSeeHtml('wire:click="disconnect"');
     Livewire::test('admin.integrations.pexels')->assertDontSee('Disconnect');
 
