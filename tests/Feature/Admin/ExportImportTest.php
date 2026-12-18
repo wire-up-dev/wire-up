@@ -443,3 +443,33 @@ it('caps the upload size to what the server accepts', function (): void {
 
     expect($limit)->toBeGreaterThan(0);
 });
+
+function accountsBundle(): string
+{
+    $path = config()->string('wireup.transfer_path').'/accounts.zip';
+    SiteExporter::current()->export($path, withSecrets: true);
+
+    return $path;
+}
+
+it('warns an owner that importing a bundle with accounts signs them out', function (): void {
+    $owner = User::factory()->owner()->create();
+    $bundle = accountsBundle();
+
+    Livewire::actingAs($owner)->test('pages::admin.settings-export-import')
+        ->set('serverPath', $bundle)
+        ->call('inspect')
+        ->assertSet('inspection.accounts', true)
+        ->assertSee('Every account is replaced too, so you will be signed out.');
+});
+
+it('leaves the accounts out of the check for staff who may not change secrets', function (): void {
+    $admin = User::factory()->admin()->create();
+    $bundle = accountsBundle();
+
+    Livewire::actingAs($admin)->test('pages::admin.settings-export-import')
+        ->set('serverPath', $bundle)
+        ->call('inspect')
+        ->assertSet('inspection.accounts', false)
+        ->assertDontSee('Every account is replaced too');
+});

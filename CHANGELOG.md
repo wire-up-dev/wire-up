@@ -2,6 +2,11 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
+## Unreleased
+
+- An export that includes secrets now moves the whole site: user accounts and roles (passwords, two-factor and passkeys keep working), the inbox, revisions, the activity log, visitor stats, the 404 list, orders, subscriptions, bookings, webhooks and access tokens. Exports without secrets still carry only the site's content.
+- Importing a bundle that carries accounts replaces every account and signs everyone out, including you; sign in again with your account from the bundle. Only owners and developers can import accounts; for anyone else the import leaves accounts and history alone.
+
 ## v0.10.2 — 2026-12-18
 
 - On PHP 8.6, checking a release's signature during an update no longer prints a deprecation warning about a constant name.

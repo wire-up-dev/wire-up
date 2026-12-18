@@ -28,7 +28,7 @@ return new class extends Component
     public string $serverPath = '';
 
     /**
-     * @var array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}|null
+     * @var array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}|null
      */
     #[Locked]
     public ?array $inspection = null;
@@ -80,7 +80,7 @@ return new class extends Component
         }
 
         try {
-            $this->inspection = $importer->inspect($path);
+            $this->inspection = $importer->inspect($path, keepPrivateSettings: ! $this->maySeeSecrets());
             $this->inspectedPath = $path;
         } catch (Throwable $exception) {
             $this->forgetInspection();
@@ -233,8 +233,8 @@ return new class extends Component
                 @if ($this->maySeeSecrets())
                     <flux:switch
                         wire:model.live="withSecrets"
-                        :label="__('Include API keys and mail credentials')"
-                        :description="__('Off by default — these usually differ per environment.')"
+                        :label="__('Include secrets, accounts and history')"
+                        :description="__('For moving this site. The file then holds passwords and personal data, so keep it private.')"
                         align="left"
                     />
                 @endif
@@ -254,7 +254,7 @@ return new class extends Component
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg">{{ __('Import a site') }}</flux:heading>
-                    <flux:subheading>{{ __('Replaces everything on this site. Users and submissions are left alone.') }}</flux:subheading>
+                    <flux:subheading>{{ __('Replaces everything on this site. Accounts and the inbox are replaced only when the bundle carries them.') }}</flux:subheading>
                 </div>
 
                 @if (in_array($state['status'], ['pending', 'running'], true))
@@ -431,6 +431,9 @@ return new class extends Component
         <div class="space-y-6">
             <flux:heading size="lg">{{ __('Replace this site?') }}</flux:heading>
             <flux:text>{{ __('Every page, record, media item and setting is deleted and rebuilt from the bundle. This cannot be undone.') }}</flux:text>
+            @if ($inspection['accounts'] ?? false)
+                <flux:text data-accounts-warning>{{ __('Every account is replaced too, so you will be signed out. Sign in again with your account from the bundle.') }}</flux:text>
+            @endif
             <div class="flex justify-end gap-2">
                 <flux:modal.close>
                     <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
@@ -440,6 +443,19 @@ return new class extends Component
         </div>
     </flux:modal>
 </x-admin.settings-layout>
+
+@script
+    <script>
+        $wire.interceptRequest(({ onError }) => {
+            onError(({ response, preventDefault }) => {
+                if (response.status === 419) {
+                    preventDefault();
+                    window.location.reload();
+                }
+            });
+        });
+    </script>
+@endscript
 
 @section('header-content')
     <flux:breadcrumbs class="hidden md:flex">

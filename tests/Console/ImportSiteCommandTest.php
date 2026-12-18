@@ -152,3 +152,13 @@ it('shows the exported version as unknown when the bundle has none', function ()
         ->expectsOutputToContain('unknown')
         ->assertSuccessful();
 });
+
+it('says an import with accounts replaces them and signs everyone out', function (): void {
+    $bundle = config()->string('wireup.transfer_path').'/accounts.zip';
+    SiteExporter::current()->export($bundle, withSecrets: true);
+
+    $this->artisan('wireup:import', ['path' => $bundle])
+        ->expectsConfirmation('This replaces every page, record, media item, setting and account on this site, and signs everyone out. Continue?', 'no')
+        ->expectsOutputToContain('Import cancelled.')
+        ->assertSuccessful();
+});

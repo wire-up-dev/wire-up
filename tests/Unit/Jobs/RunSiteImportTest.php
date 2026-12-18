@@ -195,3 +195,14 @@ it('only lets an owner replace the private settings through an import', function
     'an owner' => ['owner', null],
     'an administrator' => ['admin', 'current-secret'],
 ]);
+
+it('logs an import that replaced the accounts without crediting anyone', function (): void {
+    $owner = User::factory()->owner()->create();
+    $bundle = config()->string('wireup.transfer_path').'/accounts.zip';
+    SiteExporter::current()->export($bundle, withSecrets: true);
+    resolve(TransferService::class)->markPending('accounts.zip');
+
+    runImportJob($bundle, $owner->id);
+
+    expect(Activity::query()->where('event', ActivityEvent::SITE_IMPORTED)->sole()->user_id)->toBeNull();
+});

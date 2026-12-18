@@ -10,7 +10,9 @@ use App\Models\Redirect;
 use App\Models\Revision;
 use App\Models\Role;
 use App\Models\Settings;
+use App\Models\Submission;
 use App\Models\User;
+use App\Models\Webhook;
 use App\Services\SiteBundle;
 use App\Services\SiteExporter;
 use App\Services\SiteImporter;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Fortify;
 
 beforeEach(function (): void {
     config()->set('wireup.transfer_path', storage_path('framework/testing/imports-'.Str::random(8)));
@@ -52,7 +55,7 @@ function makeBundle(array $tables = [], array $files = [], array $manifestOverri
     $site = [];
     $counts = [];
 
-    foreach (SiteBundle::TABLES as $table) {
+    foreach (SiteBundle::tables(isset($tables['users'])) as $table) {
         $site[$table] = $tables[$table] ?? [];
         $counts[$table] = count($site[$table]);
     }
@@ -415,4 +418,99 @@ it('keeps the private and secret settings when the importer may not change them'
     expect(Settings::get('mail_password'))->toBe('current-secret')
         ->and(Settings::get('remote_mcp_enabled'))->toBeFalse()
         ->and(Settings::get('currency'))->toBe('JPY');
+});
+
+function useAnotherAppKey(): void
+{
+    config()->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
+    app()->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance('encrypter');
+}
+
+function bundledUser(int $id, string $email): array
+{
+    return [
+        'id' => $id, 'name' => 'Moved Person', 'email' => $email, 'email_verified_at' => null, 'password' => 'hash',
+        'remember_token' => null, 'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
+        'created_at' => null, 'updated_at' => null,
+    ];
+}
+
+it('moves every account and the history to another install, encrypting their secrets with its key', function (): void {
+    $developer = User::factory()->developer()->create([
+        'two_factor_secret' => Fortify::currentEncrypter()->encrypt('JBSWY3DPEHPK3PXP'),
+        'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt('["code-one"]'),
+    ]);
+    $page = Page::factory()->create(['created_by' => $developer->id]);
+    $submission = Submission::factory()->create(['page_id' => $page->id, 'block_id' => null]);
+    Revision::factory()->for($page, 'revisionable')->create(['user_id' => $developer->id]);
+    Webhook::factory()->create(['secret' => 'webhook-signing-secret']);
+    DB::table('passkeys')->insert(['user_id' => $developer->id, 'name' => 'Phone', 'credential_id' => 'credential-one', 'credential' => '{"counter":3}']);
+
+    $bundle = importPath('move.zip');
+    SiteExporter::current()->export($bundle, withSecrets: true);
+
+    useAnotherAppKey();
+    DB::table('passkeys')->delete();
+    Submission::query()->delete();
+    User::query()->whereKey($developer->id)->delete();
+    $stranger = User::factory()->developer()->create();
+    DB::table('sessions')->insert(['id' => 'stranger-session', 'user_id' => $stranger->id, 'payload' => '', 'last_activity' => 0]);
+    DB::table('password_reset_tokens')->insert(['email' => $stranger->email, 'token' => 'reset', 'created_at' => null]);
+
+    $report = SiteImporter::current()->import($bundle, $stranger->id);
+    $moved = User::query()->findOrFail($developer->id);
+
+    expect($report['accounts'])->toBeTrue()
+        ->and($report['tables'])->toMatchArray(['users' => 1, 'submissions' => 1, 'revisions' => 1, 'passkeys' => 1, 'webhooks' => 1])
+        ->and(User::query()->whereKey($stranger->id)->exists())->toBeFalse()
+        ->and($moved->password)->toBe($developer->password)
+        ->and($moved->role->key)->toBe('developer')
+        ->and(Fortify::currentEncrypter()->decrypt((string) $moved->two_factor_secret))->toBe('JBSWY3DPEHPK3PXP')
+        ->and($moved->recoveryCodes())->toBe(['code-one'])
+        ->and(DB::table('pages')->where('id', $page->id)->value('created_by'))->toBe($developer->id)
+        ->and(Submission::query()->findOrFail($submission->id)->email)->toBe($submission->email)
+        ->and(Revision::query()->sole()->user_id)->toBe($developer->id)
+        ->and(DB::table('passkeys')->sole()->credential_id)->toBe('credential-one')
+        ->and(Webhook::query()->sole()->secret)->toBe('webhook-signing-secret')
+        ->and(DB::table('sessions')->count())->toBe(0)
+        ->and(DB::table('password_reset_tokens')->count())->toBe(0);
+});
+
+it('keeps the accounts and inbox when the importer may not change secrets', function (): void {
+    $staff = User::factory()->admin()->create();
+    $submission = Submission::factory()->create();
+
+    $bundle = makeBundle(['users' => [bundledUser(700, 'moved@example.com')]]);
+
+    $inspection = SiteImporter::current()->inspect($bundle, keepPrivateSettings: true);
+    $report = SiteImporter::current()->import($bundle, $staff->id, keepPrivateSettings: true);
+
+    expect($inspection['accounts'])->toBeFalse()
+        ->and($inspection['tables'])->not->toHaveKey('users')
+        ->and($report['accounts'])->toBeFalse()
+        ->and(User::query()->whereKey($staff->id)->exists())->toBeTrue()
+        ->and(User::query()->whereKey(700)->exists())->toBeFalse()
+        ->and(Submission::query()->whereKey($submission->id)->exists())->toBeTrue();
+});
+
+it('says a bundle carries accounts when checking it', function (): void {
+    $report = SiteImporter::current()->inspect(makeBundle(['users' => [bundledUser(700, 'moved@example.com')]]));
+
+    expect($report['accounts'])->toBeTrue()
+        ->and($report['tables']['users'])->toBe(1);
+});
+
+it('gives an imported webhook a new secret when the bundle has none', function (): void {
+    $bundle = makeBundle([
+        'users' => [bundledUser(700, 'moved@example.com')],
+        'webhooks' => [[
+            'id' => 5, 'name' => 'Zapier', 'url' => 'https://hooks.example.com/a', 'secret' => null, 'events' => '[]', 'active' => 1,
+            'last_status' => null, 'last_error' => null, 'last_delivered_at' => null, 'created_at' => null, 'updated_at' => null,
+        ]],
+    ]);
+
+    SiteImporter::current()->import($bundle, null);
+
+    expect(Webhook::query()->findOrFail(5)->secret)->toStartWith('whsec_');
 });

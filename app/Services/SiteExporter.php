@@ -6,11 +6,13 @@ namespace App\Services;
 
 use App\Integrations\IntegrationRegistry;
 use App\Models\Settings;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Fortify;
 use RuntimeException;
 use ZipArchive;
 
@@ -38,7 +40,7 @@ final class SiteExporter
         $site = [];
         $counts = [];
 
-        foreach (SiteBundle::TABLES as $table) {
+        foreach (SiteBundle::tables($withSecrets) as $table) {
             $rows = $this->rows($table, $withSecrets);
 
             $site[$table] = $rows;
@@ -76,6 +78,14 @@ final class SiteExporter
             ->map(fn (object $row): array => $this->scrubRow((array) $row))
             ->all();
 
+        if ($table === 'users') {
+            return array_map($this->decryptUser(...), $rows);
+        }
+
+        if ($table === 'webhooks') {
+            return array_map($this->decryptWebhook(...), $rows);
+        }
+
         if ($table !== 'settings') {
             return $rows;
         }
@@ -101,6 +111,40 @@ final class SiteExporter
         if (in_array($key, IntegrationRegistry::secretKeys(), true) && is_string($row['value'] ?? null)) {
             $row['value'] = json_encode(Settings::decryptValue($key, json_decode($row['value'], true)));
         }
+
+        return $row;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function decryptUser(array $row): array
+    {
+        $encrypter = Fortify::currentEncrypter();
+
+        foreach (['two_factor_secret', 'two_factor_recovery_codes'] as $column) {
+            $value = $row[$column] ?? null;
+
+            $row[$column] = is_string($value)
+                ? rescue(fn (): mixed => $encrypter->decrypt($value), report: false)
+                : null;
+        }
+
+        $row['remember_token'] = null;
+
+        return $row;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function decryptWebhook(array $row): array
+    {
+        $secret = $row['secret'] ?? null;
+
+        $row['secret'] = rescue(fn (): string => Crypt::decryptString(is_string($secret) ? $secret : ''), report: false);
 
         return $row;
     }

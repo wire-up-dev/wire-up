@@ -7,12 +7,17 @@ use App\Enums\MediaType;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Settings;
+use App\Models\Submission;
+use App\Models\User;
+use App\Models\Webhook;
 use App\Services\MediaItem;
 use App\Services\SiteBundle;
 use App\Services\SiteExporter;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Fortify;
 
 beforeEach(function (): void {
     config()->set('wireup.transfer_path', storage_path('framework/testing/transfers-'.Str::random(8)));
@@ -242,4 +247,49 @@ it('leaves text that only looks like json alone', function (): void {
     $site = bundleEntry($path, SiteBundle::SITE_ENTRY);
 
     expect(bundleRow($site['translations'], 'body', '{not actually json'))->not->toBeEmpty();
+});
+
+it('carries accounts, the inbox and history only in a bundle with secrets', function (): void {
+    Storage::fake(config()->string('filesystems.media'));
+
+    $user = User::factory()->create([
+        'remember_token' => 'remembered',
+        'two_factor_secret' => Fortify::currentEncrypter()->encrypt('JBSWY3DPEHPK3PXP'),
+        'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt('["code-one","code-two"]'),
+    ]);
+    $submission = Submission::factory()->create();
+    Webhook::factory()->create(['secret' => 'webhook-signing-secret']);
+
+    $plain = bundleEntry(tap(exportPath('plain.zip'), fn (string $path): array => SiteExporter::current()->export($path)), SiteBundle::SITE_ENTRY);
+
+    $path = exportPath('full.zip');
+    $manifest = SiteExporter::current()->export($path, withSecrets: true);
+    $site = bundleEntry($path, SiteBundle::SITE_ENTRY);
+    $exported = bundleRow($site['users'], 'id', $user->id);
+
+    expect($plain)->not->toHaveKeys(['roles', 'users', 'submissions', 'webhooks'])
+        ->and($manifest['tables'])->toMatchArray(['users' => 1, 'submissions' => 1, 'webhooks' => 1])
+        ->and($exported['two_factor_secret'])->toBe('JBSWY3DPEHPK3PXP')
+        ->and($exported['two_factor_recovery_codes'])->toBe('["code-one","code-two"]')
+        ->and($exported['remember_token'])->toBeNull()
+        ->and($exported['password'])->toBe($user->password)
+        ->and(bundleRow($site['submissions'], 'id', $submission->id)['email'])->toBe($submission->email)
+        ->and($site['webhooks'][0]['secret'])->toBe('webhook-signing-secret')
+        ->and(array_column($site['roles'], 'key'))->toContain('developer');
+});
+
+it('leaves out a secret it cannot decrypt instead of failing the export', function (): void {
+    Storage::fake(config()->string('filesystems.media'));
+
+    $user = User::factory()->create();
+    $webhook = Webhook::factory()->create();
+    DB::table('users')->where('id', $user->id)->update(['two_factor_secret' => 'not-encrypted']);
+    DB::table('webhooks')->where('id', $webhook->id)->update(['secret' => 'not-encrypted']);
+
+    $path = exportPath();
+    SiteExporter::current()->export($path, withSecrets: true);
+    $site = bundleEntry($path, SiteBundle::SITE_ENTRY);
+
+    expect(bundleRow($site['users'], 'id', $user->id)['two_factor_secret'])->toBeNull()
+        ->and($site['webhooks'][0]['secret'])->toBeNull();
 });

@@ -62,7 +62,7 @@ final class RunSiteImport implements ShouldBeUnique, ShouldQueue
 
         $transfers->markFinished($bundle, $this->summary($report));
 
-        ActivityLog::record(ActivityEvent::SITE_IMPORTED, $bundle, userId: $this->ownerId);
+        ActivityLog::record(ActivityEvent::SITE_IMPORTED, $bundle, userId: $report['accounts'] ? null : $this->ownerId);
 
         $this->cleanUp();
     }
@@ -78,7 +78,7 @@ final class RunSiteImport implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * @param  array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}  $report
+     * @param  array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}  $report
      */
     private function summary(array $report): string
     {

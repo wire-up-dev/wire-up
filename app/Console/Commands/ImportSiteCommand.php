@@ -44,7 +44,11 @@ final class ImportSiteCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->option('force') && ! $this->components->confirm('This replaces every page, record, media item and setting on this site. Continue?', false)) {
+        $question = $report['accounts']
+            ? 'This replaces every page, record, media item, setting and account on this site, and signs everyone out. Continue?'
+            : 'This replaces every page, record, media item and setting on this site. Continue?';
+
+        if (! $this->option('force') && ! $this->components->confirm($question, false)) {
             $this->components->warn('Import cancelled.');
 
             return self::SUCCESS;
@@ -58,7 +62,7 @@ final class ImportSiteCommand extends Command
     }
 
     /**
-     * @param  array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}  $report
+     * @param  array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}  $report
      */
     private function summarize(array $report): void
     {

@@ -10,9 +10,12 @@ use App\Integrations\IntegrationRegistry;
 use App\Models\Media;
 use App\Models\RecordType;
 use App\Models\Settings;
+use App\Models\Webhook;
 use enshrined\svgSanitize\Sanitizer;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Fortify\Fortify;
 use RuntimeException;
 use Symfony\Component\Mime\MimeTypes;
 use ZipArchive;
@@ -25,15 +28,15 @@ final class SiteImporter
     }
 
     /**
-     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}
+     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}
      */
-    public function inspect(string $path): array
+    public function inspect(string $path, bool $keepPrivateSettings = false): array
     {
-        return $this->run($path, null, dryRun: true);
+        return $this->run($path, null, dryRun: true, keepPrivateSettings: $keepPrivateSettings);
     }
 
     /**
-     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}
+     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}
      */
     public function import(string $path, ?int $ownerId, bool $keepPrivateSettings = false): array
     {
@@ -41,7 +44,7 @@ final class SiteImporter
     }
 
     /**
-     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, imported: bool}
+     * @return array{manifest: array<string, mixed>, problems: array<int, string>, tables: array<string, int>, media: array{expected: int, present: int, missing: array<int, string>}, accounts: bool, imported: bool}
      */
     private function run(string $path, ?int $ownerId, bool $dryRun, bool $keepPrivateSettings = false): array
     {
@@ -55,8 +58,10 @@ final class SiteImporter
 
             $problems = SiteBundle::current()->incompatibilities($manifest);
 
+            $accounts = is_array($site['users'] ?? null) && ! $keepPrivateSettings;
+
             $tables = [];
-            foreach (SiteBundle::TABLES as $table) {
+            foreach (SiteBundle::tables($accounts) as $table) {
                 $tables[$table] = count(is_array($site[$table] ?? null) ? $site[$table] : []);
             }
 
@@ -76,15 +81,15 @@ final class SiteImporter
             }
 
             if ($dryRun || $problems !== []) {
-                return ['manifest' => $manifest, 'problems' => $problems, 'tables' => $tables, 'media' => $media, 'imported' => false];
+                return ['manifest' => $manifest, 'problems' => $problems, 'tables' => $tables, 'media' => $media, 'accounts' => $accounts, 'imported' => false];
             }
 
-            $this->replace($site, $ownerId, $keepPrivateSettings);
+            $this->replace($site, $ownerId, $keepPrivateSettings, $accounts);
             $this->restoreMedia($zip, $audit['sources']);
             $this->grantRecordTypeAbilities();
             $this->flushCaches();
 
-            return ['manifest' => $manifest, 'problems' => [], 'tables' => $tables, 'media' => $media, 'imported' => true];
+            return ['manifest' => $manifest, 'problems' => [], 'tables' => $tables, 'media' => $media, 'accounts' => $accounts, 'imported' => true];
         } finally {
             $zip->close();
         }
@@ -154,24 +159,31 @@ final class SiteImporter
     /**
      * @param  array<string, mixed>  $site
      */
-    private function replace(array $site, ?int $ownerId, bool $keepPrivateSettings): void
+    private function replace(array $site, ?int $ownerId, bool $keepPrivateSettings, bool $accounts): void
     {
-        DB::transaction(function () use ($site, $ownerId, $keepPrivateSettings): void {
+        DB::transaction(function () use ($site, $ownerId, $keepPrivateSettings, $accounts): void {
             $kept = $keepPrivateSettings
                 ? DB::table('settings')->whereIn('key', IntegrationRegistry::unexportedKeys())->get()->map(fn (object $row): array => (array) $row)->all()
                 : [];
 
-            DB::table('revisions')->delete();
+            $tables = SiteBundle::tables($accounts);
 
-            foreach (array_reverse(SiteBundle::TABLES) as $table) {
+            if ($accounts) {
+                DB::table('sessions')->delete();
+                DB::table('password_reset_tokens')->delete();
+            } else {
+                DB::table('revisions')->delete();
+            }
+
+            foreach (array_reverse($tables) as $table) {
                 DB::table($table)->delete();
             }
 
-            foreach (SiteBundle::TABLES as $table) {
+            foreach ($tables as $table) {
                 $rows = is_array($site[$table] ?? null) ? $site[$table] : [];
 
                 $prepared = array_map(
-                    fn (mixed $row): array => $this->prepareRow($table, is_array($row) ? $row : [], $ownerId),
+                    fn (mixed $row): array => $this->prepareRow($table, is_array($row) ? $row : [], $ownerId, $accounts),
                     $rows,
                 );
 
@@ -184,7 +196,7 @@ final class SiteImporter
                 }
             }
 
-            new DatabaseSequences()->reset(DB::connection(), SiteBundle::TABLES);
+            new DatabaseSequences()->reset(DB::connection(), $tables);
         });
     }
 
@@ -210,12 +222,24 @@ final class SiteImporter
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    private function prepareRow(string $table, array $row, ?int $ownerId): array
+    private function prepareRow(string $table, array $row, ?int $ownerId, bool $accounts): array
     {
-        foreach (SiteBundle::USERSTAMP_COLUMNS as $column) {
-            if (array_key_exists($column, $row)) {
-                $row[$column] = $row[$column] === null ? null : $ownerId;
+        if (! $accounts) {
+            foreach (SiteBundle::USERSTAMP_COLUMNS as $column) {
+                if (array_key_exists($column, $row)) {
+                    $row[$column] = $row[$column] === null ? null : $ownerId;
+                }
             }
+        }
+
+        if ($table === 'users') {
+            return $this->encryptedUser($row);
+        }
+
+        if ($table === 'webhooks') {
+            $row['secret'] = Crypt::encryptString(is_string($row['secret'] ?? null) ? $row['secret'] : Webhook::generateSecret());
+
+            return $row;
         }
 
         if ($table === 'record_types') {
@@ -231,6 +255,25 @@ final class SiteImporter
         if ($table === 'settings' && in_array($key, IntegrationRegistry::secretKeys(), true) && is_string($row['value'] ?? null)) {
             $row['value'] = json_encode(Settings::encryptValue($key, json_decode($row['value'], true)));
         }
+
+        return $row;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function encryptedUser(array $row): array
+    {
+        $encrypter = Fortify::currentEncrypter();
+
+        foreach (['two_factor_secret', 'two_factor_recovery_codes'] as $column) {
+            $value = $row[$column] ?? null;
+
+            $row[$column] = is_string($value) ? $encrypter->encrypt($value) : null;
+        }
+
+        $row['remember_token'] = null;
 
         return $row;
     }

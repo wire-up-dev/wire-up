@@ -36,6 +36,32 @@ final class SiteBundle
     /**
      * @var array<int, string>
      */
+    public const array ACCOUNT_TABLES = ['roles', 'users'];
+
+    /**
+     * @var array<int, string>
+     */
+    public const array HISTORY_TABLES = [
+        'passkeys',
+        'access_tokens',
+        'submissions',
+        'revisions',
+        'activities',
+        'page_views',
+        'element_stats',
+        'not_found_paths',
+        'orders',
+        'order_items',
+        'subscriptions',
+        'subscription_items',
+        'bookings',
+        'booking_claims',
+        'webhooks',
+    ];
+
+    /**
+     * @var array<int, string>
+     */
     public const array DERIVED_MEDIA_KEYS = ['preview', 'crop_src'];
 
     /**
@@ -46,6 +72,16 @@ final class SiteBundle
     public static function current(): self
     {
         return new self;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function tables(bool $withAccounts): array
+    {
+        return $withAccounts
+            ? [...self::ACCOUNT_TABLES, ...self::TABLES, ...self::HISTORY_TABLES]
+            : self::TABLES;
     }
 
     public static function isSafeRelativePath(string $path): bool
