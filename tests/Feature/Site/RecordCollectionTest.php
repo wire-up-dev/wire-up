@@ -66,6 +66,20 @@ it('renders one page of records with pagination controls in paged mode', functio
         ->assertDontSee('Newest Post');
 });
 
+it('shows the first page when the requested page is not a positive number', function (mixed $pageNumber): void {
+    $type = paginatedType();
+    titledRecord($type, 'Newest Post', now()->subDay());
+    titledRecord($type, 'Middle Post', now()->subDays(2));
+    titledRecord($type, 'Oldest Post', now()->subDays(3));
+
+    $block = paginatedBlock($type, ['pagination' => 'paged', 'perPage' => 2]);
+
+    Livewire::test('site.record-collection', ['blockId' => (string) $block->id, 'mode' => 'paged', 'content' => $block->content])
+        ->set('paginators.page', $pageNumber)
+        ->assertSee('Newest Post')
+        ->assertDontSee('Oldest Post');
+})->with(['abc', '-5', '0', '2abc', null]);
+
 it('appends records on load more in infinite mode', function (): void {
     $type = paginatedType();
     titledRecord($type, 'Newest Post', now()->subDay());

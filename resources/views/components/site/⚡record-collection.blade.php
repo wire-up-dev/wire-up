@@ -61,7 +61,7 @@ return new class extends Component
         return resolve(RecordCollectionQuery::class)->paginate(
             $this->content,
             $this->mode === 'infinite' ? $perPage * $this->visiblePages : $perPage,
-            $this->mode === 'infinite' ? 1 : $this->getPage(),
+            $this->mode === 'infinite' ? 1 : $this->currentPage(),
             $this->currentRecordId === null ? null : Record::query()->find($this->currentRecordId),
         );
     }
@@ -74,6 +74,13 @@ return new class extends Component
     public function render(): View
     {
         return $this->view();
+    }
+
+    private function currentPage(): int
+    {
+        $page = filter_var($this->getPage(), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return is_int($page) ? $page : 1;
     }
 };
 ?>

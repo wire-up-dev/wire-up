@@ -5,6 +5,7 @@ Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater sh
 ## Unreleased
 
 - Exporting a large site works. The bundle is now sent straight from disk instead of being loaded into memory, which failed with a server error once the site's media outgrew the PHP memory limit.
+- A record collection no longer fails with a server error when it is asked for a page that is not a positive number. It shows the first page instead.
 
 ## v0.10.0 — 2026-12-16
 
