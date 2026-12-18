@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Description('Export this site to a transferable bundle')]
-#[Signature('wireup:export {--path= : Where to write the bundle} {--with-secrets : Include API keys and mail credentials}')]
+#[Signature('wireup:export {--path= : Where to write the bundle} {--with-secrets : Include secrets, accounts and history}')]
 final class ExportSiteCommand extends Command
 {
     public function handle(SiteExporter $exporter): int

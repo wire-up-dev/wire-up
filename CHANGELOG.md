@@ -2,6 +2,10 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
+## Unreleased
+
+- `wireup:export --help` says that `--with-secrets` also includes accounts and history, not only API keys and mail credentials.
+
 ## v0.10.3 — 2026-12-18
 
 - An export that includes secrets now moves the whole site: user accounts and roles (passwords, two-factor and passkeys keep working), the inbox, revisions, the activity log, visitor stats, the 404 list, orders, subscriptions, bookings, webhooks and access tokens. Exports without secrets still carry only the site's content.
