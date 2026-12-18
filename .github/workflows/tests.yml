@@ -177,6 +177,11 @@ jobs:
       - name: Check that a real install accepts PHP 8.6
         run: composer check-platform-reqs --no-dev
 
+      - name: Compile every PHP file on PHP 8.6 without deprecations
+        run: |
+          find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n 50 -P 4 php -d error_reporting=-1 -d display_errors=1 -d log_errors=0 -l > php-lint.log 2>&1 || true
+          if grep -E 'Deprecated:|Warning:|Fatal error:|Parse error:|Errors parsing' php-lint.log; then exit 1; fi
+
       - name: Copy Environment File
         run: cp .env.example .env
 
