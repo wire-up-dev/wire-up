@@ -2,6 +2,10 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
+## Unreleased
+
+- On PHP 8.6, checking a release's signature during an update no longer prints a deprecation warning about a constant name.
+
 ## v0.10.1 — 2026-12-17
 
 - Exporting a large site works. The bundle is now sent straight from disk instead of being loaded into memory, which failed with a server error once the site's media outgrew the PHP memory limit.

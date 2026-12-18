@@ -23,7 +23,7 @@ beforeEach(function (): void {
         Process::run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', $name, '-f', "{$this->directory}/{$name}"])->throw();
     }
 
-    File::put("{$this->directory}/allowed_signers", ReleaseSignature::PRINCIPAL.' namespaces="git,'.ReleaseSignature::NAMESPACE.'" '.File::get("{$this->directory}/trusted.pub"));
+    File::put("{$this->directory}/allowed_signers", ReleaseSignature::PRINCIPAL.' namespaces="git,'.ReleaseSignature::SIGNATURE_NAMESPACE.'" '.File::get("{$this->directory}/trusted.pub"));
     config()->set('wireup.release_signers', "{$this->directory}/allowed_signers");
     config()->set('wireup.updates_path', "{$this->directory}/updates");
 });
@@ -32,7 +32,7 @@ afterEach(function (): void {
     File::deleteDirectory($this->directory);
 });
 
-function signRelease(string $key, string $message, string $namespace = ReleaseSignature::NAMESPACE): string
+function signRelease(string $key, string $message, string $namespace = ReleaseSignature::SIGNATURE_NAMESPACE): string
 {
     return Process::input($message)->run(['ssh-keygen', '-Y', 'sign', '-f', $key, '-n', $namespace])->throw()->output();
 }

@@ -13,7 +13,7 @@ final readonly class ReleaseSignature
 {
     public const string PRINCIPAL = 'release@wire-up.dev';
 
-    public const string NAMESPACE = 'wireup-release';
+    public const string SIGNATURE_NAMESPACE = 'wireup-release';
 
     public function __construct(private ?string $repository = null) {}
 
@@ -62,7 +62,7 @@ final readonly class ReleaseSignature
                 'ssh-keygen', '-Y', 'verify',
                 '-f', $this->signersFile(),
                 '-I', self::PRINCIPAL,
-                '-n', self::NAMESPACE,
+                '-n', self::SIGNATURE_NAMESPACE,
                 '-s', $file,
             ])->successful();
         } finally {
