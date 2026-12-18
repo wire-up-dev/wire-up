@@ -2,7 +2,7 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
-## Unreleased
+## v0.10.2 — 2026-12-18
 
 - On PHP 8.6, checking a release's signature during an update no longer prints a deprecation warning about a constant name.
 
