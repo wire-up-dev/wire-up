@@ -2,7 +2,7 @@
 
 Release notes for Wire Up. Each release is a `## vX.Y.Z` section; the updater shows the sections newer than the installed version on **Settings → Updates**.
 
-## Unreleased
+## v0.10.4 — 2027-01-01
 
 - Critical security fix: update right away. Livewire 4.4.14 closes a hole published on December 29 (GHSA-cj62-77f8-5j8p) that let anyone run code on the server through any public page, without signing in. It could expose everything in a site's .env file and database. If your site was online since then, check your server logs for unusual Livewire requests, and replace your app key, database password, mail login and the keys of connected services.
 - Security updates for the other libraries Wire Up is built on: Guzzle 8.9, Carbon 3.17, CommonMark 2.13, Cashier 16.12, Fortify 1.45, the email validator and the passkey libraries move to versions that fix every published advisory against them.
