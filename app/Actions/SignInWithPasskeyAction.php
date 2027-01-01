@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Support\WebAuthn;
-use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 final readonly class SignInWithPasskeyAction
@@ -65,8 +65,8 @@ final readonly class SignInWithPasskeyAction
 
         try {
             $passkey = ($this->verify)($publicKeyCredential, WebAuthn::fromJson($options, PublicKeyCredentialRequestOptions::class));
-        } catch (WebauthnException) {
-            throw ReadPasskeyCredentialAction::failed();
+        } catch (InvalidPasskeyException $exception) {
+            throw ReadPasskeyCredentialAction::refused($exception);
         }
 
         $user = $passkey->user;

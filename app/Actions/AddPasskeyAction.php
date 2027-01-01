@@ -10,9 +10,9 @@ use App\Services\ActivityLog;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Support\WebAuthn;
-use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 final readonly class AddPasskeyAction
@@ -36,8 +36,8 @@ final readonly class AddPasskeyAction
 
         try {
             $passkey = ($this->store)($user, $name === '' ? __('Passkey') : $name, $publicKeyCredential, WebAuthn::fromJson($options, PublicKeyCredentialCreationOptions::class));
-        } catch (WebauthnException) {
-            throw ReadPasskeyCredentialAction::failed();
+        } catch (InvalidPasskeyException $exception) {
+            throw ReadPasskeyCredentialAction::refused($exception);
         }
 
         if ($name === '' && $passkey->authenticator !== null) {

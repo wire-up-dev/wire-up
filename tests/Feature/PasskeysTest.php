@@ -170,6 +170,18 @@ it('will not accept the same passkey sign-in twice', function (): void {
     $this->assertGuest();
 });
 
+it('says so when the passkey was removed from the account', function (): void {
+    $user = User::factory()->member()->create(['active' => true]);
+    $authenticator = new FakeAuthenticator;
+    passkeyFor($user, $authenticator)->delete();
+
+    Livewire::test('pages::auth.login')
+        ->call('signInWithPasskey', $authenticator->assert(passkeySignInOptions()))
+        ->assertHasErrors(['credential' => 'Passkey not recognized. It may have been removed from your account.']);
+
+    $this->assertGuest();
+});
+
 it('rejects a passkey sign-in with a forged signature or the wrong origin', function (Closure $tamper): void {
     $user = User::factory()->member()->create(['active' => true]);
     $authenticator = new FakeAuthenticator;
