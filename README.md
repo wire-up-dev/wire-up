@@ -6,16 +6,17 @@
 
 <br>
 
+> The current version of Wire Up is [Wire Up for Rust](https://github.com/wire-up-dev/wire-up-rs). This repository holds the earlier PHP version. The [move guide](https://wire-up.dev/guides/move-a-site-from-wire-up-for-php) explains how to switch. The Rust version doesn't have an MCP server yet.
+
 **Wire Up** is an open-source, self-hosted CMS built on Laravel 13 and Livewire 4, for developers who build websites for clients. It is a complete app, not a package: install it on your own server and it updates itself from signed releases.
 
 Your client gets an admin they can use on their own — pages built from blocks, their own content types, a shop, bookings, forms and more than one language — and stops calling you about copy changes. AI agents can build and edit the site through the built-in MCP server.
 
 ### [wire-up.dev](https://wire-up.dev)
 
-The live site is the fastest way to get a sense of what you are installing: a tour of the
-[features](https://wire-up.dev/features), the [block catalogue](https://wire-up.dev/blocks), and
-[fourteen guides](https://wire-up.dev/guides) split between running a site and building one. It is
-itself a Wire Up site, built through the admin and the MCP server rather than by editing templates.
+The live site describes the Rust version. The [block catalogue](https://wire-up.dev/blocks) and the
+[guides](https://wire-up.dev/guides) to running a site mostly apply here too. To install or update
+this version, follow [Getting Started](#getting-started) and [Deployment](#deployment) below.
 
 ---
 
@@ -301,9 +302,8 @@ Cursor, and other MCP clients) can build and edit the site programmatically:
 
 ## Documentation
 
-- [Wire Up guides](https://wire-up.dev/guides) - Twelve guides covering both sides of the handover
+- [Wire Up guides](https://wire-up.dev/guides) - Written for the Rust version; the guides to running a site mostly apply here too
 - [Block catalogue](https://wire-up.dev/blocks) - Every block type, what it does and when to reach for it
-- [AI and agents](https://wire-up.dev/ai-and-agents) - The MCP server and the in-admin assistant
 - [Laravel Documentation](https://laravel.com/docs)
 - [Livewire Documentation](https://livewire.laravel.com/docs)
 - [Flux UI Documentation](https://fluxui.dev/docs)
